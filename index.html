@@ -141,6 +141,29 @@ input:focus,select:focus{border-color:var(--ink);background:#fff}
 .bar .two button{margin:0}
 .bar #prevBtn{flex:0 0 96px;background:#fff;color:var(--ink);border:1px solid var(--line)}
 .stp.extra{display:none}.showx .stp.extra{display:flex}
+.dnav{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:12px}
+.dnav button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:20px;color:var(--ink)}
+.dnav button:disabled{opacity:.3}
+#dDay{font-size:19px;font-weight:600;min-width:170px;text-align:center}
+.dchips{display:flex;gap:8px;overflow-x:auto;margin:14px -16px 0;padding:0 16px 4px;scrollbar-width:none}
+.dchips button{flex:none;font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:9px 16px;white-space:nowrap}
+.dchips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.dcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:12px}
+.dgrid3,.dgrid2{display:grid;gap:12px;margin-top:12px}.dgrid3>.dcard,.dgrid2>.dcard{margin-top:0}
+.dgrid3{grid-template-columns:1fr 1fr}.dgrid3>.dcard:first-child{grid-column:1/-1}
+@media(min-width:720px){.dgrid3{grid-template-columns:1.6fr 1fr 1fr}.dgrid3>.dcard:first-child{grid-column:auto}.dgrid2{grid-template-columns:1fr 1fr}}
+.dk{font-size:13px;color:var(--mute)}.dk2{font-size:14px;font-weight:600;color:#55524B;margin-bottom:10px}.dk2 small{font-weight:400;font-size:12px}
+.dv{font-size:30px;font-weight:600;letter-spacing:-.5px;margin-top:4px;font-variant-numeric:tabular-nums}.dv.big{font-size:38px}
+.dsub{font-size:13px;color:var(--mute);margin-top:4px}
+.db{margin:10px 0}.db-top{display:flex;justify-content:space-between;font-size:14px}.db-top b{font-weight:600;font-variant-numeric:tabular-nums}
+.db-track{height:8px;background:#F0EEE8;border-radius:4px;margin-top:6px;overflow:hidden}.db-track i{display:block;height:100%;border-radius:4px}
+.brow{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:14px}.brow:first-child{border-top:0}
+.brow span:first-child{flex:1}.brow b{font-variant-numeric:tabular-nums}
+.dempty{color:var(--mute);text-align:center;padding:22px 0;font-size:14px}
+.lowwrap{display:flex;flex-wrap:wrap;gap:6px}.lowchip{background:var(--outbg);color:var(--out);border-radius:99px;padding:5px 10px;font-size:13px}
+body.wide .wrap,body.wide header{max-width:1040px}
+#dtip{position:absolute;background:var(--ink);color:#fff;font-size:12px;line-height:1.5;padding:7px 10px;border-radius:8px;display:none;pointer-events:none;white-space:nowrap}
+
 </style></head>
 <body>
 <div id="toast" class="toast"></div>
@@ -256,8 +279,26 @@ input:focus,select:focus{border-color:var(--ink);background:#fff}
   </section>
 
   <section id="tab-dash" class="hide">
-    <div class="seg" id="dseg"><button data-r="today">วันนี้</button><button data-r="7d" class="on">7 วัน</button><button data-r="30d">30 วัน</button><button data-r="month">เดือนนี้</button></div>
-    <div id="dash"><div class="loading">กำลังโหลด…</div></div>
+    <div class="dnav"><button id="dPrev">‹</button><div id="dDay">วันนี้</div><button id="dNext">›</button></div>
+    <div class="dchips" id="dBr"></div>
+    <div id="dashBody">
+      <div class="dgrid3">
+        <div class="dcard"><div class="dk">ยอดขาย (รายรับ)</div><div class="dv big" id="kSales">฿0</div><div class="dsub" id="kSalesSub"></div></div>
+        <div class="dcard"><div class="dk">🐟 ปลาขายได้</div><div class="dv" id="kFish">0</div><div class="dsub" id="kFishSub"></div></div>
+        <div class="dcard"><div class="dk">🍚 ข้าวขายได้</div><div class="dv" id="kRice">0</div><div class="dsub" id="kRiceSub"></div></div>
+      </div>
+      <div class="dcard"><div class="dk2">ยอดขาย 14 วัน <small class="muted">แตะแท่งเพื่อดูวันนั้น</small></div><div id="cTrend" style="position:relative"></div></div>
+      <div class="dgrid2">
+        <div class="dcard"><div class="dk2">ช่องทางรายรับ</div><div id="cChan"></div></div>
+        <div class="dcard"><div class="dk2">ปลาขายได้แยกรส</div><div id="cFlav"></div></div>
+      </div>
+      <div class="dcard"><div class="dk2">แยกสาขา</div><div id="cBr"></div></div>
+      <div class="dgrid2">
+        <div class="dcard"><div class="dk2">รายจ่าย</div><div id="cExp"></div></div>
+        <div class="dcard"><div class="dk2">⚠️ ของใกล้หมด</div><div id="cLow" class="lowwrap"></div></div>
+      </div>
+      <div class="dcard"><div class="dk2">ล่าสุด</div><div id="cRecent"></div></div>
+    </div>
   </section>
 </div>
 
@@ -357,7 +398,7 @@ function startApp(){
   $('dDate').value = today(); $('sDate').value = today(); $('fDate').value = today(); $('bDate').value = today();
   $('bDate').onchange=function(){ Array.prototype.forEach.call(document.querySelectorAll('[data-g="start"]'), function(el){ el.value=''; }); calcBranch(); loadPrevLeft(); };
   renderDaily(); setMode(canReceive() ? 'in' : 'out'); renderBalance(); renderFish(); renderBranch(); renderHome();
-  if (START_PAGE==='fish' || START_PAGE==='branch') openSection(START_PAGE); else goHome();
+  if (START_PAGE==='fish' || START_PAGE==='branch' || (START_PAGE==='dash' && canReceive())) openSection(START_PAGE); else goHome();
 
 }
 
@@ -491,6 +532,7 @@ function renderHome(){
   t.push('<button class="tilebtn" data-go="stock" data-m="out"><span class="ic">📦</span><span><b>เบิกของ</b><small>กล่อง ถุง ซอส ฯลฯ</small></span></button>');
   if(canReceive()) t.push('<button class="tilebtn" data-go="stock" data-m="in"><span class="ic">📥</span><span><b>รับของเข้า</b><small>ของที่ซื้อเข้ามา</small></span></button>');
   t.push('<button class="tilebtn" data-go="daily"><span class="ic">💰</span><span><b>บัญชีวันนี้</b><small>รายรับ · รายจ่าย</small></span></button>');
+  if(canReceive()) t.push('<button class="tilebtn wide" data-go="dash" style="background:#fff;color:var(--ink);border-color:var(--line)"><span class="ic">📊</span><span><b>สรุปยอดวันนี้</b><small style="color:var(--mute)">ยอดขาย · ปลา · ข้าว · แยกสาขา</small></span></button>');
   t.push('<button class="tilebtn" data-go="bal"><span class="ic">📋</span><span><b>ของคงเหลือ</b><small>ดูว่าอะไรใกล้หมด</small></span></button>');
   $('homeTiles').innerHTML=t.join('');
   Array.prototype.forEach.call(document.querySelectorAll('#homeTiles [data-go]'), function(b){ b.onclick=function(){ openSection(b.dataset.go, b.dataset.m); }; });
@@ -498,11 +540,12 @@ function renderHome(){
 function openSection(t, m){
   S.tab=t;
   ['home','daily','stock','bal','dash','fish','branch'].forEach(function(x){ $('tab-'+x).classList.toggle('hide', x!==t); });
-  $('backRow').classList.toggle('hide', t==='home');
+  $('backRow').classList.toggle('hide', t==='home'); document.body.classList.toggle('wide', t==='dash');
   $('pageTitle').textContent = TITLES[t]||'';
   $('bar').classList.toggle('hide', t==='home' || t==='bal' || t==='dash');
   if(t==='stock') setMode(m || (canReceive()?'in':'out'));
   if(t==='bal') loadBalance();
+  if(t==='dash') loadDash();
   if(t==='branch') wzGo(S.sell.indexOf(S.branch)>-1 ? 1 : 0);
   updateSaveBtn(); window.scrollTo(0,0);
 }
@@ -628,81 +671,67 @@ function calcBranch(){
 }
 
 // ---------- dashboard ----------
-S.range='7d';
-Array.prototype.forEach.call(document.querySelectorAll('#dseg button'), function(b){
-  b.onclick=function(){ S.range=b.dataset.r; Array.prototype.forEach.call(document.querySelectorAll('#dseg button'),function(x){x.classList.toggle('on',x===b);}); loadDash(); };
-});
+var THM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+function thDate(k, short){ var p=k.split('-'); return Number(p[2])+' '+THM[Number(p[1])-1]+(short?'':' '+String(Number(p[0])+543).slice(2)); }
+function shiftDay(k,n){ var d=new Date(k+'T12:00:00'); d.setDate(d.getDate()+n); var m=d.getMonth()+1, dd=d.getDate(); return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(dd<10?'0':'')+dd; }
+S.dDay=null; S.dBr='';
+$('dPrev').onclick=function(){ S.dDay=shiftDay(S.dDay,-1); loadDash(); };
+$('dNext').onclick=function(){ if(S.dDay<today()){ S.dDay=shiftDay(S.dDay,1); loadDash(); } };
+function baht(n){ return '฿'+Math.round(Number(n)||0).toLocaleString('th-TH'); }
+function hbars(list, fmt, color){
+  if(!list || !list.length) return '<div class="dempty">ยังไม่มีข้อมูล</div>';
+  var mx=Math.max.apply(null, list.map(function(x){ return x.v; }))||1;
+  return list.map(function(x){ return '<div class="db"><div class="db-top"><span>'+esc(x.name)+'</span><b>'+fmt(x.v)+'</b></div><div class="db-track"><i style="width:'+Math.max(3,Math.round(x.v/mx*100))+'%;background:'+(color||'var(--ink)')+'"></i></div></div>'; }).join('');
+}
+function trendSvg(tr, key, fmt){
+  var W=640,H=170,pad=22,n=tr.length, mx=Math.max.apply(null, tr.map(function(x){return x[key];}))||1, bw=(W-pad*2)/n;
+  var bars=tr.map(function(x,i){ var h=Math.round((x[key]/mx)*(H-46)), on=x.d===S.dDay;
+    return '<g class="tb" data-i="'+i+'"><rect x="'+(pad+i*bw)+'" y="0" width="'+bw+'" height="'+(H-20)+'" fill="transparent"/>'+
+      '<rect x="'+(pad+i*bw+bw*0.18)+'" y="'+(H-22-Math.max(h,2))+'" width="'+(bw*0.64)+'" height="'+Math.max(h,2)+'" rx="4" fill="'+(on?'var(--ink)':(x[key]?'#BDB8AC':'#E7E4DC'))+'"/></g>'; }).join('');
+  var lab=tr.map(function(x,i){ return (i%3===0||i===n-1)?'<text x="'+(pad+i*bw+bw/2)+'" y="'+(H-4)+'" text-anchor="middle" font-size="11" fill="#8A877F">'+thDate(x.d,true)+'</text>':''; }).join('');
+  return '<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="display:block">'+bars+lab+'</svg><div class="tip" id="dtip"></div>';
+}
 function loadDash(){
-  $('dash').style.opacity='.45';
-  call('dashboard', Object.assign(auth(), {range:S.range})).then(renderDash)
-    .catch(function(e){ $('dash').innerHTML='<div class="empty">'+esc(e.message)+'</div>'; })
-    .finally(function(){ $('dash').style.opacity='1'; });
+  if(!S.dDay) S.dDay=today();
+  $('dDay').textContent=(S.dDay===today()?'วันนี้ · ':'')+thDate(S.dDay);
+  $('dNext').disabled = S.dDay>=today();
+  var brs=[''].concat(S.branches);
+  $('dBr').innerHTML=brs.map(function(b){ return '<button data-b="'+esc(b)+'" class="'+(b===S.dBr?'on':'')+'">'+(b?esc(b.replace('HUB-กลางทำที่บ้าน','HUB กลาง')):'ทุกสาขา')+'</button>'; }).join('');
+  Array.prototype.forEach.call(document.querySelectorAll('#dBr button'), function(b){ b.onclick=function(){ S.dBr=b.dataset.b; loadDash(); }; });
+  var key='stk_dash_'+S.dDay+'_'+S.dBr, cached=null; try{ cached=JSON.parse(store.get(key)||'null'); }catch(e){}
+  if(cached) drawDash(cached); else $('dashBody').style.opacity='.4';
+  var want=key;
+  call('dash2', Object.assign(auth(), {date:S.dDay, branch:S.dBr})).then(function(d){
+    try{ store.set(key, JSON.stringify(d)); }catch(e){}
+    if(want==='stk_dash_'+S.dDay+'_'+S.dBr) drawDash(d);
+  }).catch(function(e){ $('dashBody').style.opacity='1'; toast(e.message,true); });
 }
-var RLBL={today:'เมื่อวาน',  '7d':'7 วันก่อนหน้า', '30d':'30 วันก่อนหน้า', month:'ช่วงเดียวกันก่อนหน้า'};
-function delta(cur, prev){
-  if(!prev) return cur ? 'ยังไม่มีข้อมูลช่วงก่อนหน้า' : '—';
-  var pct=Math.round((cur-prev)/Math.abs(prev)*100);
-  return (pct>0?'▲ ':pct<0?'▼ ':'')+Math.abs(pct)+'% จาก'+RLBL[S.range];
-}
-function dm(k){ var a=k.split('-'); return (+a[2])+'/'+(+a[1]); }
-function short(n){ n=Math.abs(n); return n>=1e6?(n/1e6).toFixed(1).replace('.0','')+'M':n>=1e3?(n/1e3).toFixed(n>=1e4?0:1).replace('.0','')+'k':String(Math.round(n)); }
-function renderDash(d){
-  var t=d.totals, p=d.prev, h='';
-  h+='<div class="card hero" style="margin-top:14px"><div class="k">คงเหลือสุทธิ · '+(d.start===d.end?dm(d.end):dm(d.start)+' – '+dm(d.end))+'</div>'+
-     '<div class="v"'+(t.net<0?' style="color:var(--out)"':'')+'>'+(t.net<0?'−':'')+money(Math.abs(t.net))+' <span style="font-size:16px;font-weight:500">บาท</span></div>'+
-     '<div class="d">'+delta(t.net,p.net)+'</div></div>';
-  h+='<div class="tiles"><div class="card tile"><div class="k"><i class="sw" style="background:var(--cIn)"></i>รายรับ</div><div class="v">'+money(t.in)+'</div><div class="d">'+delta(t.in,p.in)+'</div></div>'+
-     '<div class="card tile"><div class="k"><i class="sw" style="background:var(--cOut)"></i>รายจ่าย</div><div class="v">'+money(t.out)+'</div><div class="d">'+delta(t.out,p.out)+'</div></div></div>';
-  h+='<h3>รายรับ-รายจ่ายรายวัน</h3><div class="card chart"><div class="legend"><span><i class="sw" style="background:var(--cIn)"></i>รายรับ</span><span><i class="sw" style="background:var(--cOut)"></i>รายจ่าย</span></div><div id="trend"></div><div class="tip" id="tip"></div></div>';
-  if(d.income.length>1){
-    var ti=d.income.reduce(function(s,x){return s+x.amt;},0), cols=['var(--cIn)','#8FBFB3','#C9C5BB'];
-    h+='<h3>ช่องทางรายรับ</h3><div class="card" style="padding-top:10px"><div class="split">'+d.income.slice(0,3).map(function(x,i){ return '<div style="flex:'+x.amt+';background:'+cols[i]+'"></div>'; }).join('')+'</div>'+
-      d.income.slice(0,3).map(function(x,i){ return '<div class="row" style="padding:8px 12px"><div class="lbl"><i class="sw" style="background:'+cols[i]+';margin-right:8px"></i>'+esc(x.name)+'</div><div>'+money(x.amt)+' <span class="muted" style="font-size:12px">'+Math.round(x.amt/ti*100)+'%</span></div></div>'; }).join('')+'</div>';
-  }
-  h+='<h3>รายจ่ายแยกหมวด</h3><div class="card">'+(d.expense.length? (function(){ var mx=d.expense[0].amt; return d.expense.map(function(x){
-      return '<div class="hbar"><div class="top2"><span>'+esc(x.name)+'</span><span>'+money(x.amt)+'</span></div><div class="track"><div class="fill" style="width:'+Math.max(2,x.amt/mx*100)+'%;background:var(--cOut)"></div></div></div>'; }).join(''); })()
-    : '<div class="empty">ยังไม่มีรายจ่ายในช่วงนี้</div>')+'</div>';
-  h+='<h3>ของใกล้หมด</h3><div class="card">'+(d.low.length? d.low.map(function(x){
-      return '<div class="row"><div class="lbl">'+esc(x.name)+'<small>ขั้นต่ำ '+money(x.min)+' '+esc(x.unit)+'</small></div><div class="bal"><b style="color:var(--out)">'+money(x.qty)+'</b> '+esc(x.unit)+'</div></div>'; }).join('')
-    : '<div class="empty">ไม่มีของใกล้หมด 👍</div>')+'</div>';
-  h+='<h3>ของที่เบิกใช้มากที่สุด</h3><div class="card">'+(d.usage.length? (function(){ var mx=d.usage[0].qty; return d.usage.map(function(x){
-      return '<div class="hbar"><div class="top2"><span>'+esc(x.name)+'</span><span>'+money(x.qty)+' '+esc(x.unit)+'</span></div><div class="track"><div class="fill" style="width:'+Math.max(2,x.qty/mx*100)+'%;background:#6F6B62"></div></div></div>'; }).join(''); })()
-    : '<div class="empty">ยังไม่มีการเบิกใช้ในช่วงนี้</div>')+'</div>';
-  h+='<h3>ใครกรอกบ้าง</h3><div class="card">'+(d.staff.length? d.staff.map(function(x){
-      return '<div class="row"><div class="lbl">'+esc(x.name)+'</div><div class="muted" style="font-size:13px">ส่งบัญชี '+x.daily+' ครั้ง · สต๊อก '+x.stock+' รายการ</div></div>'; }).join('')
-    : '<div class="empty">ยังไม่มีใครกรอกในช่วงนี้</div>')+'</div>';
-  $('dash').innerHTML=h;
-  drawTrend(d.trend);
-}
-function drawTrend(data){
-  var el=$('trend'), W=el.clientWidth||340, H=180, L=34, R=4, T=8, B=22;
-  var mx=Math.max.apply(null, data.map(function(x){return Math.max(x.in,x.out);}).concat([1]));
-  var step=Math.pow(10,Math.floor(Math.log10(mx))), nice=Math.ceil(mx/step)*step; if(nice/step>5) nice=Math.ceil(mx/(step*2))*step*2;
-  var n=data.length, cw=(W-L-R)/n, bw=Math.max(2,Math.min(14,(cw-4)/2)), y=function(v){ return T+(H-T-B)*(1-v/nice); };
-  var svg='<svg width="'+W+'" height="'+H+'" style="display:block">';
-  [0,.5,1].forEach(function(f){ var v=nice*f, yy=y(v); svg+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+yy+'" y2="'+yy+'" stroke="#E9E6DF"/><text x="'+(L-6)+'" y="'+(yy+4)+'" text-anchor="end" font-size="10" fill="#9A968C">'+short(v)+'</text>'; });
-  var bar=function(x,v,c){ if(v<=0) return ''; var yy=y(v), h=H-B-yy, r=Math.min(3,bw/2,h); return '<path d="M'+x+','+(H-B)+'V'+(yy+r)+'q0,-'+r+' '+r+',-'+r+'h'+(bw-2*r)+'q'+r+',0 '+r+','+r+'V'+(H-B)+'Z" fill="'+c+'"/>'; };
-  data.forEach(function(dd,i){
-    var cx=L+cw*i+cw/2;
-    svg+=bar(cx-bw-1,dd.in,'#00806A')+bar(cx+1,dd.out,'#D9733F');
-    if(i===0||i===n-1||(n>7&&i===Math.floor(n/2))) svg+='<text x="'+(i===0?L:i===n-1?W-R:cx)+'" y="'+(H-6)+'" text-anchor="'+(i===0?'start':i===n-1?'end':'middle')+'" font-size="10" fill="#9A968C">'+dm(dd.d)+'</text>';
-    svg+='<rect class="hit" data-i="'+i+'" x="'+(L+cw*i)+'" y="0" width="'+cw+'" height="'+(H-B)+'" fill="transparent"/>';
+function drawDash(d){
+  $('dashBody').style.opacity='1';
+  var net=d.sales-d.expense;
+  $('kSales').textContent=baht(d.sales);
+  $('kSalesSub').innerHTML='รายจ่าย '+baht(d.expense)+' · <b style="color:'+(net<0?'var(--out)':'var(--in)')+'">คงเหลือ '+baht(net)+'</b>';
+  $('kFish').textContent=Number(d.fish).toLocaleString();
+  $('kFishSub').textContent='ชิ้น'+(d.waste?' · เสีย '+d.waste:'');
+  $('kRice').textContent=Number(d.rice).toLocaleString();
+  $('kRiceSub').textContent='ถ้วย';
+  $('cTrend').innerHTML=trendSvg(d.trend,'sales');
+  var tip=$('dtip');
+  Array.prototype.forEach.call(document.querySelectorAll('#cTrend .tb'), function(g){
+    var x=d.trend[Number(g.dataset.i)];
+    var show=function(ev){ tip.innerHTML='<b>'+thDate(x.d)+'</b><br>ยอดขาย '+baht(x.sales)+'<br>ปลา '+x.fish+' ชิ้น'; tip.style.display='block';
+      var r=$('cTrend').getBoundingClientRect(), gx=g.getBoundingClientRect(); tip.style.left=Math.min(r.width-130, Math.max(0, gx.left-r.left-40))+'px'; tip.style.top='6px'; };
+    g.onmouseenter=show; g.ontouchstart=show; g.onclick=function(){ S.dDay=x.d; loadDash(); };
+    g.onmouseleave=function(){ tip.style.display='none'; };
   });
-  svg+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+(H-B)+'" y2="'+(H-B)+'" stroke="#CFCBC2"/></svg>';
-  el.innerHTML=svg;
-  var tip=$('tip');
-  Array.prototype.forEach.call(el.querySelectorAll('.hit'), function(r){
-    var show=function(){
-      var dd=data[+r.dataset.i];
-      Array.prototype.forEach.call(el.querySelectorAll('.hit'),function(o){ o.setAttribute('fill', o===r?'rgba(0,0,0,.04)':'transparent'); });
-      tip.innerHTML='<b>'+dm(dd.d)+'</b><br>รายรับ '+money(dd.in)+'<br>รายจ่าย '+money(dd.out)+'<br>สุทธิ '+money(dd.in-dd.out);
-      tip.style.display='block';
-      var x=12+(+r.getAttribute('x'))+cw/2, tw=tip.offsetWidth;
-      tip.style.left=Math.min(Math.max(4,x-tw/2), el.clientWidth+24-tw-4)+'px'; tip.style.top='34px';
-    };
-    r.addEventListener('mouseenter',show); r.addEventListener('click',show);
-  });
-  el.addEventListener('mouseleave',function(){ tip.style.display='none'; Array.prototype.forEach.call(el.querySelectorAll('.hit'),function(o){o.setAttribute('fill','transparent');}); });
+  $('cChan').innerHTML=hbars(d.channels, baht, '#2F6B4F');
+  $('cFlav').innerHTML=hbars(d.flavors, function(v){ return v+' ชิ้น'; }, '#B5651D');
+  $('cBr').innerHTML = d.byBranch.length ? d.byBranch.map(function(b){
+    return '<div class="brow"><span>'+esc(b.name)+'</span><span class="muted">'+b.fish+' ชิ้น</span><b>'+baht(b.sales)+'</b></div>'; }).join('') : '<div class="dempty">ยังไม่มีข้อมูล</div>';
+  $('cExp').innerHTML=hbars(d.expenses, baht, '#A3352B');
+  $('cRecent').innerHTML = d.recent.length ? d.recent.map(function(r){
+    return '<div class="brow"><span class="muted" style="flex:0 0 46px">'+esc(r.t)+'</span><span style="flex:1">'+esc(r.what)+'<small class="muted"> · '+esc(r.who)+'</small></span><b>'+esc(r.v)+'</b></div>'; }).join('') : '<div class="dempty">วันนี้ยังไม่มีใครกรอก</div>';
+  $('cLow').innerHTML = d.low.length ? d.low.slice(0,10).map(function(b){ return '<span class="lowchip">'+esc(b.name)+' <b>'+b.qty+'</b> '+esc(b.unit)+'</span>'; }).join('') + (d.low.length>10?'<span class="lowchip" style="background:#F0EEE8;color:var(--mute)">+ อีก '+(d.low.length-10)+' รายการ</span>':'') : '<div class="dempty">ไม่มีของใกล้หมด 👍</div>';
 }
 
 // ---------- save ----------
