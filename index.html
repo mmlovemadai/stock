@@ -371,7 +371,7 @@ function chipGroup(id, list, cur, set){
   Array.prototype.forEach.call(el.querySelectorAll('button'), function(b){ b.onclick=function(){ set(b.dataset.v); paint(); }; });
   paint(); el._paint=paint;
 }
-function noBranch(){ return canReceive(); }
+function noBranch(){ return S.user==='เม้'; }
 function savedPin(){ return store.get('stk_user')===S.user ? (store.get('stk_pin')||'') : ''; }
 function loginBtn(){
   var free=S.user && noBranch(); $('branchStep').classList.toggle('hide', !!free);
