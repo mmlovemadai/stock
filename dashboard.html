@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f5f1">
+<title>ยอดขาย · Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#1c1b19;--mute:#8d887f;--line:#e5e1d9;--bg:#f7f5f1;--card:#fff;--up:#3d6b4f;--down:#b4442c;--bar:#1c1b19;--soft:#ece9e2}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 'IBM Plex Sans Thai',system-ui,sans-serif}
+  button{font:inherit;color:inherit;cursor:pointer}
+  .wrap{max-width:760px;margin:0 auto;padding:18px 14px 60px}
+  .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+  .top h1{font-size:22px;font-weight:600;margin:0}
+  .live{font-size:12px;color:var(--mute);display:flex;align-items:center;gap:6px}
+  .live i{width:7px;height:7px;border-radius:50%;background:var(--up);display:inline-block;animation:p 2s infinite}
+  @keyframes p{50%{opacity:.25}}
+  .date{display:flex;align-items:center;justify-content:center;gap:16px;margin:14px 0 12px}
+  .date button{border:1px solid var(--line);background:var(--card);border-radius:10px;width:38px;height:38px;font-size:18px}
+  .date b{font-size:18px;font-weight:600;min-width:150px;text-align:center}
+  .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px;scrollbar-width:none}
+  .chips button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;font-size:14px}
+  .chips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .kpi{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:10px;margin-bottom:12px}
+  .k{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+  .k .l{font-size:12px;color:var(--mute);letter-spacing:.5px}
+  .k .v{font-size:26px;font-weight:600;margin-top:2px;letter-spacing:-.3px}
+  .k:first-child .v{font-size:32px}
+  .k .d{font-size:12px;margin-top:2px}
+  .up{color:var(--up)} .down{color:var(--down)} .flat{color:var(--mute)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+  .card h2{font-size:13px;font-weight:500;color:var(--mute);letter-spacing:.5px;margin:0 0 12px}
+  .hours{display:flex;align-items:flex-end;gap:3px;height:150px;padding-top:8px}
+  .hours div{flex:1;background:var(--soft);border-radius:4px 4px 0 0;min-height:2px;position:relative}
+  .hours div.has{background:var(--bar)}
+  .hl{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin-top:6px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .row{display:grid;grid-template-columns:minmax(96px,150px) 1fr auto;gap:10px;align-items:center;padding:7px 0}
+  .row .n{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row .t{height:8px;background:var(--soft);border-radius:4px;overflow:hidden}
+  .row .t i{display:block;height:100%;background:var(--bar);border-radius:4px}
+  .row .x{font-size:14px;font-weight:600;text-align:right;min-width:64px}
+  .rec{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+  .rec:first-of-type{border-top:0}
+  .rec .s{color:var(--mute);font-size:12px}
+  .empty{color:var(--mute);text-align:center;padding:16px 0;font-size:14px}
+  .keybox{max-width:360px;margin:100px auto;text-align:center}
+  .keybox input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;font-size:18px;text-align:center;margin:14px 0}
+  .keybox button{width:100%;border:0;border-radius:12px;padding:14px;background:var(--ink);color:#fff;font-weight:600}
+  .hide{display:none!important}
+  @media (max-width:560px){ .kpi{grid-template-columns:1fr 1fr} .kpi .k:first-child{grid-column:1/-1} .grid2{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="keyBox" class="keybox hide">
+    <h1 style="font-size:20px;margin:0">ใส่รหัสดูยอด</h1>
+    <input id="keyIn" type="password" inputmode="numeric">
+    <button id="keyBtn">ดูยอด</button>
+  </div>
+
+  <div id="main" class="hide">
+    <div class="top"><h1>ยอดขาย</h1><div class="live"><i></i><span id="upd">—</span></div></div>
+    <div class="date"><button id="prev">‹</button><b id="dateL"></b><button id="next">›</button></div>
+    <div class="chips" id="branches"></div>
+
+    <div class="kpi">
+      <div class="k"><div class="l">ยอดขายสุทธิ</div><div class="v" id="kNet">฿0</div><div class="d" id="dNet"></div></div>
+      <div class="k"><div class="l">บิล</div><div class="v" id="kBills">0</div><div class="d" id="dBills"></div></div>
+      <div class="k"><div class="l">เฉลี่ย / บิล</div><div class="v" id="kAvg">฿0</div><div class="d" id="kVoid"></div></div>
+    </div>
+
+    <div class="card"><h2>ยอดรายชั่วโมง</h2><div class="hours" id="hours"></div>
+      <div class="hl"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div></div>
+
+    <div class="grid2">
+      <div class="card"><h2>ช่องทาง</h2><div id="channels"></div></div>
+      <div class="card"><h2>ปลาขายได้ (ตัว)</h2><div id="flavors"></div></div>
+    </div>
+    <div class="card" id="branchCard"><h2>แยกสาขา</h2><div id="byBranch"></div></div>
+    <div class="card"><h2>บิลล่าสุด</h2><div id="recent"></div></div>
+  </div>
+</div>
+
+<script>
+/* ใส่ URL Web app ของ Apps Script (ลงท้าย /exec) */
+const API_URL = 'https://script.google.com/macros/s/AKfycbxn0fdsDc8iSctpOzJYKs5l-HnlTXQMMJpJKnTZkOETOd9KToOpqx4ModLZwfQZQpMODA/exec';
+
+const $ = id => document.getElementById(id);
+const LS = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
+const baht = n => '฿' + Math.round(n).toLocaleString('en-US');
+const todayBkk = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const TH_M = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+
+let date = todayBkk(), branch = LS.get('dash_branch') || 'all', key = LS.get('dash_key') || '', timer;
+
+function shift(d, n){ const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
+function label(d){ const p = d.split('-'); return (d === todayBkk() ? 'วันนี้ · ' : '') + (+p[2]) + ' ' + TH_M[+p[1] - 1] + ' ' + (+p[0] + 543 - 2500); }
+function delta(a, b){
+  if (!b) return a ? '<span class="flat">เมื่อวานไม่มียอด</span>' : '';
+  const p = (a - b) / b * 100, cls = p > 0.5 ? 'up' : p < -0.5 ? 'down' : 'flat';
+  return '<span class="' + cls + '">' + (p > 0 ? '+' : '') + p.toFixed(0) + '% จากเมื่อวาน</span>';
+}
+function bars(el, obj, fmt){
+  const e = Object.entries(obj).sort((a, b) => b[1] - a[1]);
+  if (!e.length) { el.innerHTML = '<div class="empty">ยังไม่มีข้อมูล</div>'; return; }
+  const max = e[0][1] || 1;
+  el.innerHTML = e.map(([k, v]) => '<div class="row"><span class="n">' + k + '</span><span class="t"><i style="width:' + (v / max * 100).toFixed(1) + '%"></i></span><span class="x">' + fmt(v) + '</span></div>').join('');
+}
+
+async function load(){
+  let d;
+  try {
+    const q = '?action=dashboard&date=' + date + '&branch=' + encodeURIComponent(branch) + (key ? '&key=' + encodeURIComponent(key) : '');
+    d = await fetch(API_URL + q).then(r => r.json());
+  } catch (e) { $('upd').textContent = 'เชื่อมต่อไม่ได้ · ลองใหม่อัตโนมัติ'; return; }
+  if (d.needKey) { $('main').classList.add('hide'); $('keyBox').classList.remove('hide'); return; }
+  if (!d.ok) { $('upd').textContent = d.error || 'ผิดพลาด'; return; }
+  $('keyBox').classList.add('hide'); $('main').classList.remove('hide');
+
+  $('dateL').textContent = label(date);
+  $('next').disabled = date >= todayBkk(); $('next').style.opacity = date >= todayBkk() ? .3 : 1;
+  const opts = ['all'].concat(d.branches);
+  $('branches').innerHTML = opts.map(b => '<button data-b="' + b + '" class="' + (b === branch ? 'on' : '') + '">' + (b === 'all' ? 'ทุกสาขา' : b) + '</button>').join('');
+  $('branches').querySelectorAll('button').forEach(b => b.onclick = () => { branch = b.dataset.b; LS.set('dash_branch', branch); load(); });
+
+  const t = d.today, y = d.yesterday;
+  $('kNet').textContent = baht(t.net); $('dNet').innerHTML = delta(t.net, y.net);
+  $('kBills').textContent = t.bills; $('dBills').innerHTML = delta(t.bills, y.bills);
+  $('kAvg').textContent = baht(t.bills ? t.net / t.bills : 0);
+  $('kVoid').innerHTML = t.voided ? '<span class="down">ยกเลิก ' + t.voided + ' บิล</span>' : '';
+
+  const mx = Math.max.apply(null, t.hourly) || 1;
+  $('hours').innerHTML = t.hourly.map((v, h) => '<div class="' + (v ? 'has' : '') + '" style="height:' + (v / mx * 100).toFixed(1) + '%" title="' + String(h).padStart(2, '0') + ':00 ' + baht(v) + '"></div>').join('');
+
+  bars($('channels'), t.byChannel, baht);
+  const fl = {}; d.flavors.forEach(f => { if (t.byFlavor[f]) fl[f] = t.byFlavor[f]; });
+  if (t.rice) fl['ข้าว'] = t.rice;
+  bars($('flavors'), fl, v => v);
+  const bb = {}; Object.entries(t.byBranch).forEach(([k, v]) => bb[k + ' · ' + v.bills + ' บิล'] = v.net);
+  $('branchCard').classList.toggle('hide', branch !== 'all');
+  bars($('byBranch'), bb, baht);
+
+  $('recent').innerHTML = t.recent.length ? t.recent.map(r =>
+    '<div class="rec"><div><div>' + r.text + '</div><div class="s">' + r.time + ' · ' + r.branch + ' · ' + r.staff + '</div></div><div style="text-align:right;white-space:nowrap"><b>' + baht(r.total) + '</b><div class="s">' + r.pay + '</div></div></div>').join('')
+    : '<div class="empty">ยังไม่มีบิล</div>';
+  $('upd').textContent = 'อัปเดต ' + d.updated;
+}
+
+$('prev').onclick = () => { date = shift(date, -1); load(); };
+$('next').onclick = () => { if (date < todayBkk()) { date = shift(date, 1); load(); } };
+$('keyBtn').onclick = () => { key = $('keyIn').value.trim(); LS.set('dash_key', key); load(); };
+load();
+timer = setInterval(() => { if (!document.hidden) load(); }, 20000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+</script>
+</body>
+</html>
