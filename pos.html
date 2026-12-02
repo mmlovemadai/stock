@@ -204,6 +204,7 @@ $('whoBtn').onclick = showSetup;
 function showSell(){
   ['setup','listView'].forEach(id => $(id).classList.add('hide'));
   $('sell').classList.remove('hide'); $('bar').classList.remove('hide');
+  cart = {}; buildMenu();
   $('whoBtn').innerHTML = '<b>' + staff + '</b> · ' + branch;
   renderCart(); renderStats();
 }
@@ -214,7 +215,7 @@ function buildMenu(){
   C.flavors.forEach((f, i) => {
     const d = document.createElement('div'); d.className = 'item'; d.dataset.f = f;
     d.innerHTML = '<div class="name"><span class="dot" style="background:' + DOTS[i % DOTS.length] + '"></span>' + f + '</div>' +
-      m.variants.map(v => '<button class="add" data-v="' + v.key + '"><div class="t">' + v.name + '</div><div class="p">' + baht(v.price) + '</div></button>').join('') +
+      m.variants.map(v => '<button class="add" data-v="' + v.key + '"><div class="t">' + v.name + '</div><div class="p">' + baht(unitPrice(v.key) || v.price) + '</div></button>').join('') +
       '<span class="badge hide"></span>';
     d.querySelectorAll('.add').forEach(b => b.onclick = () => {
       const v = m.variants.find(x => x.key === b.dataset.v);
@@ -224,7 +225,7 @@ function buildMenu(){
   });
   m.extras.forEach(x => {
     const d = document.createElement('div'); d.className = 'item extra'; d.dataset.x = x.key;
-    d.innerHTML = '<button class="add"><div class="t">' + x.name + '</div><div class="p">' + baht(x.price) + '</div></button><span class="badge hide"></span>';
+    d.innerHTML = '<button class="add"><div class="t">' + x.name + '</div><div class="p">' + baht(unitPrice(x.key) || x.price) + '</div></button><span class="badge hide"></span>';
     d.querySelector('.add').onclick = () => addItem('x|' + x.key, { type:'extra', key:x.key, pk:x.key, price:x.price, label:x.name });
     el.appendChild(d);
   });
@@ -239,7 +240,7 @@ function addItem(k, it){
 
 function renderCart(){
   const items = Object.entries(cart).filter(([, v]) => v.qty > 0);
-  const total = items.reduce((s, [, v]) => s + v.qty * v.price, 0);
+  const total = items.reduce((s, [, v]) => s + v.qty * priceOf(v), 0);
   const count = items.reduce((s, [, v]) => s + v.qty, 0);
   $('tot').textContent = baht(total);
   $('lines').textContent = count ? count + ' รายการ' : 'ยังไม่ได้เลือก';
@@ -262,7 +263,8 @@ function renderCart(){
 $('toggleCart').onclick = () => $('cart').classList.toggle('hide');
 $('clearBtn').onclick = () => { cart = {}; renderCart(); };
 const isDl = p => !!p && p !== 'cash' && p !== 'transfer';
-const priceOf = (v, pay) => { const t = (C.menu && C.menu.delivery) || {}; return isDl(pay) && t[v.pk] != null ? t[v.pk] : v.price; };
+const unitPrice = (pk, pay) => { const p = isDl(pay) ? (C.menu.delivery || {}) : ((C.prices || {})[branch] || {}); if (p.fish == null) return 0; return pk === 'fish' ? p.fish : pk === 'set' ? p.fish + p.rice : pk === 'rice' ? p.rice : 0; };
+const priceOf = (v, pay) => unitPrice(v.pk, pay) || v.price;
 const cartTotal = pay => Object.values(cart).reduce((s, v) => s + v.qty * priceOf(v, pay), 0);
 
 /* ---------- pay ---------- */

@@ -140,9 +140,10 @@ async function load(){
   const fl = {}; d.flavors.forEach(f => { if (t.byFlavor[f]) fl[f] = t.byFlavor[f]; });
   if (t.rice) fl['ข้าว'] = t.rice;
   bars($('flavors'), fl, v => v);
-  const bb = {}; Object.entries(t.byBranch).forEach(([k, v]) => bb[k + ' · ' + v.bills + ' บิล'] = v.net);
   $('branchCard').classList.toggle('hide', branch !== 'all');
-  bars($('byBranch'), bb, baht);
+  const be = Object.entries(t.byBranch).sort((a, b) => b[1].net - a[1].net), bmax = be.length ? be[0][1].net || 1 : 1;
+  $('byBranch').innerHTML = be.length ? be.map(([k, v]) => '<div class="row"><span class="n">' + k + '</span><span class="t"><i style="width:' + (v.net / bmax * 100).toFixed(1) + '%"></i></span><span class="x">' + baht(v.net) + '</span></div>' +
+    '<div style="font-size:12px;color:var(--mute);margin:-4px 0 8px">' + v.bills + ' บิล · ' + Object.entries(v.byChannel || {}).map(([c, n]) => c + ' ' + baht(n)).join(' · ') + '</div>').join('') : '<div class="empty">ยังไม่มีข้อมูล</div>';
 
   $('recent').innerHTML = t.recent.length ? t.recent.map(r =>
     '<div class="rec"><div><div>' + r.text + '</div><div class="s">' + r.time + ' · ' + r.branch + ' · ' + r.staff + '</div></div><div style="text-align:right;white-space:nowrap"><b>' + baht(r.total) + '</b><div class="s">' + r.pay + '</div></div></div>').join('')
