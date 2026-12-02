@@ -179,6 +179,7 @@ async function init(){
   $('dlv').querySelectorAll('button').forEach(b => b.onclick = () => askPay(b.dataset.k));
   buildMenu();
   (staff && branch) ? showSell() : showSetup();
+  if (staff && branch && /view=list/.test(location.search)) showList();
   flush(); setInterval(flush, 15000);
 }
 
@@ -217,14 +218,14 @@ function buildMenu(){
       '<span class="badge hide"></span>';
     d.querySelectorAll('.add').forEach(b => b.onclick = () => {
       const v = m.variants.find(x => x.key === b.dataset.v);
-      addItem('f|' + f + '|' + v.key, { type:'fish', flavor:f, variant:v.key, price:v.price, label: f + ' · ' + v.name });
+      addItem('f|' + f + '|' + v.key, { type:'fish', flavor:f, variant:v.key, pk:v.key, price:v.price, label: f + ' · ' + v.name });
     });
     el.appendChild(d);
   });
   m.extras.forEach(x => {
     const d = document.createElement('div'); d.className = 'item extra'; d.dataset.x = x.key;
     d.innerHTML = '<button class="add"><div class="t">' + x.name + '</div><div class="p">' + baht(x.price) + '</div></button><span class="badge hide"></span>';
-    d.querySelector('.add').onclick = () => addItem('x|' + x.key, { type:'extra', key:x.key, price:x.price, label:x.name });
+    d.querySelector('.add').onclick = () => addItem('x|' + x.key, { type:'extra', key:x.key, pk:x.key, price:x.price, label:x.name });
     el.appendChild(d);
   });
 }
@@ -260,7 +261,9 @@ function renderCart(){
 }
 $('toggleCart').onclick = () => $('cart').classList.toggle('hide');
 $('clearBtn').onclick = () => { cart = {}; renderCart(); };
-const cartTotal = () => Object.values(cart).reduce((s, v) => s + v.qty * v.price, 0);
+const isDl = p => !!p && p !== 'cash' && p !== 'transfer';
+const priceOf = (v, pay) => { const t = (C.menu && C.menu.delivery) || {}; return isDl(pay) && t[v.pk] != null ? t[v.pk] : v.price; };
+const cartTotal = pay => Object.values(cart).reduce((s, v) => s + v.qty * priceOf(v, pay), 0);
 
 /* ---------- pay ---------- */
 $('payCash').onclick = () => {
@@ -288,9 +291,9 @@ let pendingPay = null;
 const chName = k => (C.channels.find(c => c.key === k) || {}).name || k;
 function askPay(k){
   pendingPay = k;
-  $('trTitle').textContent = k === 'transfer' ? 'ลูกค้าโอนแล้ว?' : 'ออเดอร์ ' + chName(k);
+  $('trTitle').textContent = k === 'transfer' ? 'ลูกค้าโอนแล้ว?' : 'ออเดอร์ ' + chName(k) + ' · ราคาเดลิเวอรี';
   $('trOk').textContent = k === 'transfer' ? 'ได้รับแล้ว · บันทึก' : 'บันทึก ' + chName(k);
-  $('trTotal').textContent = baht(cartTotal()); $('trSheet').classList.remove('hide');
+  $('trTotal').textContent = baht(cartTotal(k)); $('trSheet').classList.remove('hide');
 }
 $('payTr').onclick = () => askPay('transfer');
 $('trCancel').onclick = () => $('trSheet').classList.add('hide');
@@ -299,7 +302,7 @@ $('trOk').onclick = () => { $('trSheet').classList.add('hide'); checkout(pending
 function checkout(pay){
   const date = todayBkk();
   const items = Object.values(cart).filter(v => v.qty > 0);
-  const total = cartTotal();
+  const total = cartTotal(pay);
   const no = (LS.get('pos_no_' + date, 0) || 0) + 1; LS.set('pos_no_' + date, no);
   const id = date.replace(/-/g, '') + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
   const order = { id, date, branch, staff, pay, no, total, time: new Date().toTimeString().slice(0, 5),
