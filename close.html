@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f5f1">
+<title>ปิดร้าน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#1c1b19;--mute:#8d887f;--line:#e5e1d9;--bg:#f7f5f1;--card:#fff;--bad:#b4442c}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'IBM Plex Sans Thai',system-ui,sans-serif}
+  main{max-width:480px;margin:0 auto;padding:26px 16px 130px}
+  h1{font-size:24px;font-weight:600;margin:0}
+  .sub{color:var(--mute);font-size:14px;margin:2px 0 24px}
+  section{margin-bottom:24px}
+  .label{font-size:13px;letter-spacing:1px;color:var(--mute);margin:0 2px 10px}
+  .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+  .chip{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:14px 10px;font:inherit;font-weight:500;color:var(--ink);text-align:center}
+  .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 14px}
+  .fish{padding:14px 0;border-bottom:1px solid var(--line)}
+  .fish:last-child{border-bottom:0}
+  .fish .name{font-weight:600;margin-bottom:10px}
+  .cnt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .cnt .k{font-size:12px;color:var(--mute);text-align:center;margin-bottom:4px}
+  .step{display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
+  .step button{border:0;background:transparent;font:inherit;font-size:22px;width:36px;height:46px;color:var(--ink)}
+  .step input{border:0;background:transparent;width:100%;min-width:0;text-align:center;font:inherit;font-size:18px;font-weight:600;padding:0}
+  .money{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);gap:12px}
+  .money:last-child{border-bottom:0}
+  .money input{width:140px;border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:var(--bg);font:inherit;font-size:18px;font-weight:600;text-align:right}
+  .money.total span{font-weight:600}
+  .wide{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:var(--bg);font:inherit;margin:0 0 14px}
+  textarea.wide{min-height:64px;resize:vertical}
+  input:focus,textarea:focus{outline:2px solid var(--ink);outline-offset:-1px}
+  .bar{position:fixed;left:0;right:0;bottom:0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(rgba(247,245,241,0),var(--bg) 35%)}
+  .btn{display:block;width:100%;max-width:448px;margin:0 auto;border:0;border-radius:16px;padding:17px;font:inherit;font-size:17px;font-weight:600;background:var(--ink);color:#fff}
+  .btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line);margin-top:8px}
+  .btn:disabled{opacity:.4}
+  .review{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 16px}
+  .review div{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line)}
+  .review div:last-child{border-bottom:0}
+  .review b{font-weight:600}
+  .done{text-align:center;padding-top:90px}
+  .done .mark{width:72px;height:72px;border-radius:50%;background:var(--ink);color:#fff;font-size:34px;line-height:72px;margin:0 auto 18px}
+  .err{color:var(--bad);font-size:14px;text-align:center;margin-top:12px;min-height:20px}
+  .hide{display:none!important}
+  .loading{text-align:center;color:var(--mute);padding-top:120px}
+</style>
+</head>
+<body>
+<main>
+  <div id="loading" class="loading">กำลังโหลด...</div>
+
+  <div id="form" class="hide">
+    <h1>ปิดร้าน</h1>
+    <div class="sub" id="sub"></div>
+
+    <section><div class="label">ชื่อ</div><div class="chips" id="staff"></div></section>
+    <section><div class="label">สาขา</div><div class="chips" id="branch"></div></section>
+
+    <section><div class="label">ปลา (ตัว)</div><div class="card" id="fish"></div></section>
+
+    <section><div class="label">เงินสด (บาท)</div>
+      <div class="card">
+        <div class="money"><span>เงินทอนตอนเปิด</span><input id="float" inputmode="decimal" placeholder="0"></div>
+        <div class="money"><span>จ่ายออกจากลิ้นชัก</span><input id="expense" inputmode="decimal" placeholder="0"></div>
+        <input id="expenseNote" class="wide hide" placeholder="จ่ายค่าอะไร เช่น น้ำแข็ง">
+        <div class="money total"><span>เงินสดนับได้ตอนปิด</span><input id="cash" inputmode="decimal" placeholder="0"></div>
+      </div>
+    </section>
+
+    <section><div class="label">วันที่ขาย</div><input type="date" id="date" class="wide"></section>
+    <section><div class="label">หมายเหตุ (ถ้ามี)</div><textarea id="note" class="wide"></textarea></section>
+  </div>
+
+  <div id="reviewBox" class="hide">
+    <h1>เช็กอีกรอบ</h1>
+    <div class="sub">ถ้าถูกแล้วกดส่ง</div>
+    <div class="review" id="review"></div>
+  </div>
+
+  <div id="doneBox" class="hide done">
+    <div class="mark">✓</div>
+    <h1>ส่งแล้ว</h1>
+    <div class="sub" id="doneText" style="white-space:pre-line">ขอบคุณ</div>
+  </div>
+
+  <div class="err" id="err"></div>
+</main>
+
+<div class="bar hide" id="bar">
+  <button class="btn" id="next">ต่อไป</button>
+  <button class="btn ghost hide" id="back">กลับไปแก้</button>
+</div>
+
+<script>
+/* ใส่ URL Web app ของ Apps Script (ลงท้าย /exec) */
+const API_URL = 'PASTE_YOUR_APPS_SCRIPT_URL_HERE';
+
+const $ = id => document.getElementById(id);
+const mem = { get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}} };
+let C, staff = mem.get('staff'), branch = mem.get('branch'), step = 'form';
+
+function todayBkk(){ return new Date(Date.now() + 7*3600e3).toISOString().slice(0,10); }
+
+async function init(){
+  try {
+    const r = await fetch(API_URL);
+    C = await r.json();
+    if (!C.ok) throw new Error(C.error || 'โหลดไม่ได้');
+  } catch (e) {
+    $('loading').textContent = 'โหลดไม่ได้ ลองเปิดใหม่อีกครั้ง';
+    return;
+  }
+  if (C.staff.indexOf(staff) < 0) staff = null;
+  if (C.branches.indexOf(branch) < 0) branch = null;
+  chips($('staff'), C.staff, () => staff, n => { staff = n; mem.set('staff', n); });
+  chips($('branch'), C.branches, () => branch, n => { branch = n; mem.set('branch', n); });
+  $('date').value = C.today || todayBkk();
+  $('sub').textContent = 'กรอกตอนปิดร้าน';
+  $('fish').innerHTML = C.flavors.map((f,i) =>
+    '<div class="fish"><div class="name">'+f+'</div><div class="cnt">' +
+    [['in','รับมา'],['left','เหลือ'],['waste','เสีย']].map(([k,t]) =>
+      '<div><div class="k">'+t+'</div><div class="step"><button type="button" data-d="-1">−</button>' +
+      '<input inputmode="numeric" data-f="'+i+'" data-k="'+k+'" value="0"><button type="button" data-d="1">+</button></div></div>').join('') +
+    '</div></div>').join('');
+  document.querySelectorAll('.step button').forEach(b => b.onclick = () => {
+    const inp = b.parentNode.querySelector('input');
+    inp.value = Math.max(0, (parseInt(inp.value,10) || 0) + Number(b.dataset.d));
+  });
+  document.querySelectorAll('.step input').forEach(i => i.onfocus = () => { if (i.value === '0') i.value = ''; });
+  document.querySelectorAll('.step input').forEach(i => i.onblur = () => { if (i.value === '') i.value = '0'; });
+  $('expense').oninput = () => $('expenseNote').classList.toggle('hide', !(num($('expense').value) > 0));
+  $('loading').classList.add('hide'); $('form').classList.remove('hide'); $('bar').classList.remove('hide');
+}
+
+function chips(el, list, cur, set){
+  el.innerHTML = '';
+  list.forEach(n => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip' + (n === cur() ? ' on' : ''); b.textContent = n;
+    b.onclick = () => { set(n); chips(el, list, cur, set); };
+    el.appendChild(b);
+  });
+}
+
+function num(v){ const n = parseFloat(String(v || '').replace(/,/g,'')); return isNaN(n) ? 0 : n; }
+function baht(n){ return '฿' + Number(n).toLocaleString('en-US'); }
+
+function collect(){
+  const fish = {};
+  C.flavors.forEach((f,i) => {
+    fish[f] = {};
+    ['in','left','waste'].forEach(k => fish[f][k] = num(document.querySelector('[data-f="'+i+'"][data-k="'+k+'"]').value));
+  });
+  return { staff, branch, date: $('date').value, float: num($('float').value), expense: num($('expense').value),
+    expenseNote: $('expenseNote').value.trim(), cash: num($('cash').value), note: $('note').value.trim(), fish };
+}
+
+function show(s){
+  step = s;
+  $('form').classList.toggle('hide', s !== 'form');
+  $('reviewBox').classList.toggle('hide', s !== 'review');
+  $('doneBox').classList.toggle('hide', s !== 'done');
+  $('bar').classList.toggle('hide', s === 'done');
+  $('back').classList.toggle('hide', s !== 'review');
+  $('next').textContent = s === 'review' ? 'ส่ง' : 'ต่อไป';
+  window.scrollTo(0, 0);
+}
+
+function row(a, b){ return '<div><span>'+a+'</span><b>'+b+'</b></div>'; }
+
+$('next').onclick = async () => {
+  $('err').textContent = '';
+  if (step === 'form') {
+    if (!staff) return $('err').textContent = 'กดเลือกชื่อ';
+    if (!branch) return $('err').textContent = 'กดเลือกสาขา';
+    if ($('cash').value.trim() === '') return $('err').textContent = 'ใส่เงินสดที่นับได้';
+    const d = collect();
+    if (d.expense > 0 && !d.expenseNote) return $('err').textContent = 'เขียนว่าจ่ายค่าอะไร';
+    let h = row(d.staff, d.branch) + row('วันที่', d.date);
+    C.flavors.forEach(f => { const x = d.fish[f]; h += row(f, 'รับ ' + x.in + ' · เหลือ ' + x.left + ' · เสีย ' + x.waste); });
+    h += row('เงินทอนตอนเปิด', baht(d.float)) + row('จ่ายออก', baht(d.expense) + (d.expenseNote ? ' (' + d.expenseNote + ')' : '')) + row('เงินสดนับได้', baht(d.cash));
+    if (d.note) h += row('หมายเหตุ', d.note);
+    $('review').innerHTML = h;
+    show('review');
+  } else {
+    $('next').disabled = true; $('next').textContent = 'กำลังส่ง...';
+    try {
+      const r = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'close', data: collect() })
+      }).then(x => x.json());
+      if (!r.ok) throw new Error(r.error || 'ส่งไม่สำเร็จ');
+      if (C.showResult && r.summary) $('doneText').textContent = r.summary;
+      show('done');
+    } catch (e) {
+      $('err').textContent = 'ส่งไม่ได้ ลองกดส่งอีกครั้ง (' + e.message + ')';
+      $('next').textContent = 'ส่ง';
+    }
+    $('next').disabled = false;
+  }
+};
+$('back').onclick = () => show('form');
+
+init();
+</script>
+</body>
+</html>
