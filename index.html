@@ -148,6 +148,20 @@ input:focus,select:focus{border-color:var(--ink);background:#fff}
 .dchips{display:flex;gap:8px;overflow-x:auto;margin:14px -16px 0;padding:0 16px 4px;scrollbar-width:none}
 .dchips button{flex:none;font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:9px 16px;white-space:nowrap}
 .dchips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.ohint{text-align:center;color:var(--mute);font-size:13px;margin:6px 0 10px}
+.ocal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.ocal .wh{text-align:center;font-size:12px;color:var(--mute);padding:2px 0}
+.ocal button{font:inherit;border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:58px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--ink)}
+.ocal button b{font-size:16px;font-weight:600}
+.ocal button small{font-size:11px;color:var(--mute);line-height:1.1}
+.ocal button.today{border-color:var(--ink);border-width:2px}
+.ocal button.past{opacity:.45}
+.ocal button.me{background:var(--out);border-color:var(--out);color:#fff}
+.ocal button.me small{color:#fff}
+.ocal button.sel{outline:2px solid #0e7c66;outline-offset:1px}
+.ocal .blank{min-height:58px}
+.osum{display:flex;gap:10px;margin-top:8px}.osum div{flex:1;background:#F6F5F1;border-radius:12px;padding:10px;text-align:center}.osum b{display:block;font-size:22px}
+.otab{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}.otab td{padding:7px 4px;border-top:1px solid var(--line)}.otab td.n{text-align:right;white-space:nowrap}.otab small{color:var(--mute)}
 .dcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:12px}
 .dgrid3,.dgrid2{display:grid;gap:12px;margin-top:12px}.dgrid3>.dcard,.dgrid2>.dcard{margin-top:0}
 .dgrid3{grid-template-columns:1fr 1fr}.dgrid3>.dcard:first-child{grid-column:1/-1}
@@ -278,6 +292,15 @@ body.wide .wrap,body.wide header{max-width:1040px}
     </div>
   </section>
 
+  <section id="tab-off" class="hide">
+    <div class="dnav"><button id="oPrev">‹</button><div id="oMonth">เดือนนี้</div><button id="oNext">›</button></div>
+    <div class="dchips hide" id="oWho"></div>
+    <div class="ohint" id="oHint">แตะวันที่จะหยุด · แตะอีกครั้งเพื่อยกเลิก</div>
+    <div class="ocal" id="oCal"></div>
+    <div class="dcard" id="oMine"></div>
+    <div class="dcard" id="oDay"></div>
+    <div class="dcard hide" id="oTeam"></div>
+  </section>
   <section id="tab-dash" class="hide">
     <div class="dnav"><button id="dPrev">‹</button><div id="dDay">วันนี้</div><button id="dNext">›</button></div>
     <div class="dchips" id="dBr"></div>
@@ -398,7 +421,7 @@ function startApp(){
   $('dDate').value = today(); $('sDate').value = today(); $('fDate').value = today(); $('bDate').value = today();
   $('bDate').onchange=function(){ Array.prototype.forEach.call(document.querySelectorAll('[data-g="start"]'), function(el){ el.value=''; }); calcBranch(); loadPrevLeft(); };
   renderDaily(); setMode(canReceive() ? 'in' : 'out'); renderBalance(); renderFish(); renderBranch(); renderHome();
-  if (START_PAGE==='fish' || START_PAGE==='branch' || (START_PAGE==='dash' && canReceive())) openSection(START_PAGE); else goHome();
+  if (START_PAGE==='fish' || START_PAGE==='branch' || START_PAGE==='off' || (START_PAGE==='dash' && canReceive())) openSection(START_PAGE); else goHome();
 
 }
 
@@ -523,7 +546,7 @@ function loadBalance(){
 }
 
 // ---------- home & sections ----------
-var TITLES={home:'หน้าหลัก',daily:'บัญชีวันนี้',stock:'สต๊อก',bal:'ของคงเหลือ',fish:'ทำปลา / เบิกปลา',branch:'ส่งยอดปลา',dash:'สรุป'};
+var TITLES={home:'หน้าหลัก',daily:'บัญชีวันนี้',stock:'สต๊อก',bal:'ของคงเหลือ',fish:'ทำปลา / เบิกปลา',branch:'ส่งยอดปลา',dash:'สรุป',off:'วันหยุด'};
 function renderHome(){
   var t=[];
   var sell = S.sell.indexOf(S.loc)>-1, hub = S.loc===S.hub;
@@ -533,22 +556,84 @@ function renderHome(){
   if(canReceive()) t.push('<button class="tilebtn" data-go="stock" data-m="in"><span class="ic">📥</span><span><b>รับของเข้า</b><small>ของที่ซื้อเข้ามา</small></span></button>');
   t.push('<button class="tilebtn" data-go="daily"><span class="ic">💰</span><span><b>บัญชีวันนี้</b><small>รายรับ · รายจ่าย</small></span></button>');
   if(canReceive()) t.push('<button class="tilebtn wide" data-go="dash" style="background:#fff;color:var(--ink);border-color:var(--line)"><span class="ic">📊</span><span><b>สรุปยอดวันนี้</b><small style="color:var(--mute)">ยอดขาย · ปลา · ข้าว · แยกสาขา</small></span></button>');
+  t.push('<button class="tilebtn" data-go="off"><span class="ic">🗓️</span><span><b>วันหยุด</b><small>จองวันหยุด · สรุปวันทำงาน</small></span></button>');
   t.push('<button class="tilebtn" data-go="bal"><span class="ic">📋</span><span><b>ของคงเหลือ</b><small>ดูว่าอะไรใกล้หมด</small></span></button>');
   $('homeTiles').innerHTML=t.join('');
   Array.prototype.forEach.call(document.querySelectorAll('#homeTiles [data-go]'), function(b){ b.onclick=function(){ openSection(b.dataset.go, b.dataset.m); }; });
 }
 function openSection(t, m){
   S.tab=t;
-  ['home','daily','stock','bal','dash','fish','branch'].forEach(function(x){ $('tab-'+x).classList.toggle('hide', x!==t); });
+  ['home','daily','stock','bal','dash','fish','branch','off'].forEach(function(x){ $('tab-'+x).classList.toggle('hide', x!==t); });
   $('backRow').classList.toggle('hide', t==='home'); document.body.classList.toggle('wide', t==='dash');
   $('pageTitle').textContent = TITLES[t]||'';
-  $('bar').classList.toggle('hide', t==='home' || t==='bal' || t==='dash');
+  $('bar').classList.toggle('hide', t==='home' || t==='bal' || t==='dash' || t==='off');
+  if(t==='off') loadOff();
   if(t==='stock') setMode(m || (canReceive()?'in':'out'));
   if(t==='bal') loadBalance();
   if(t==='dash') loadDash();
   if(t==='branch') wzGo(S.sell.indexOf(S.branch)>-1 ? 1 : 0);
   updateSaveBtn(); window.scrollTo(0,0);
 }
+// ---------- วันหยุด ----------
+var THMF=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+function offMonthAdd(m, k){ var y=Number(m.slice(0,4)), mo=Number(m.slice(5,7))-1+k; y+=Math.floor(mo/12); mo=((mo%12)+12)%12; return y+'-'+('0'+(mo+1)).slice(-2); }
+function loadOff(){
+  if(!S.oMonth) S.oMonth=today().slice(0,7);
+  if(!S.oWho) S.oWho=S.user;
+  var key='stk_off_'+S.oMonth, c=null; try{ c=JSON.parse(localStorage.getItem(key)||'null'); }catch(e){}
+  if(c){ S.off=c; drawOff(); } else { $('oCal').innerHTML='<div class="loading" style="grid-column:1/-1;padding:30px 0">กำลังโหลด…</div>'; }
+  var m=S.oMonth;
+  call('offList', Object.assign(auth(), {month:m})).then(function(d){ if(m!==S.oMonth) return; S.off=d; try{ localStorage.setItem(key, JSON.stringify(d)); }catch(e){} drawOff(); }).catch(function(e){ toast(e.message||String(e), true); });
+}
+function drawOff(){
+  var d=S.off; if(!d) return;
+  var p=d.month.split('-'); $('oMonth').textContent=THMF[Number(p[1])-1]+' '+(Number(p[0])+543);
+  var who=d.admin ? S.oWho : S.user;
+  $('oWho').classList.toggle('hide', !d.admin);
+  if(d.admin){
+    $('oWho').innerHTML=d.staff.map(function(n){ return '<button data-n="'+esc(n)+'" class="'+(n===who?'on':'')+'">'+esc(n)+'</button>'; }).join('');
+    Array.prototype.forEach.call($('oWho').querySelectorAll('button'), function(b){ b.onclick=function(){ S.oWho=b.dataset.n; drawOff(); }; });
+  }
+  $('oHint').textContent = d.admin && who!==S.user ? 'กำลังแก้วันหยุดของ '+who+' · แตะวันเพื่อเพิ่ม/ยกเลิก' : 'แตะวันที่จะหยุด · แตะอีกครั้งเพื่อยกเลิก';
+  var by={}; d.offs.forEach(function(o){ (by[o.d]=by[o.d]||[]).push(o.name); });
+  var first=new Date(Number(p[0]), Number(p[1])-1, 1).getDay();
+  var h=['อา','จ','อ','พ','พฤ','ศ','ส'].map(function(w){ return '<div class="wh">'+w+'</div>'; });
+  for(var i=0;i<first;i++) h.push('<div class="blank"></div>');
+  for(var day=1; day<=d.days; day++){
+    var k=d.month+'-'+('0'+day).slice(-2), names=by[k]||[], mine=names.indexOf(who)>-1;
+    var cls=[]; if(mine) cls.push('me'); if(k===d.today) cls.push('today'); if(k<d.today) cls.push('past'); if(k===S.oSel) cls.push('sel');
+    var sub = mine ? 'หยุด' + (names.length>1 ? ' +'+(names.length-1) : '') : (names.length ? names.length+' คนหยุด' : '');
+    h.push('<button data-k="'+k+'" class="'+cls.join(' ')+'"><b>'+day+'</b><small>'+sub+'</small></button>');
+  }
+  $('oCal').innerHTML=h.join('');
+  Array.prototype.forEach.call($('oCal').querySelectorAll('button[data-k]'), function(b){ b.onclick=function(){ offTap(b.dataset.k); }; });
+  var s=d.sum.filter(function(x){ return x.name===who; })[0]||{off:0,work:d.days,worked:0,dates:[]};
+  $('oMine').innerHTML='<div class="dk">สรุปเดือนนี้ · '+esc(who)+'</div><div class="osum"><div><b>'+s.work+'</b>วันทำงาน</div><div><b>'+s.off+'</b>วันหยุด</div><div><b>'+s.worked+'</b>ทำไปแล้ว</div></div>'+
+    (s.dates.length ? '<div class="dsub" style="margin-top:8px">หยุด: '+s.dates.map(function(x){ return Number(x.slice(8)); }).join(', ')+'</div>' : '');
+  var sk=S.oSel && S.oSel.slice(0,7)===d.month ? S.oSel : (d.today.slice(0,7)===d.month ? d.today : '');
+  var on=sk ? (by[sk]||[]) : [];
+  $('oDay').classList.toggle('hide', !sk);
+  if(sk) $('oDay').innerHTML='<div class="dk">'+thDate(sk)+' · หยุด '+on.length+' คน</div><div style="margin-top:6px">'+(on.length?on.map(esc).join(', '):'<span class="muted">ยังไม่มีคนหยุด</span>')+'</div>';
+  $('oTeam').classList.toggle('hide', !d.admin);
+  if(d.admin) $('oTeam').innerHTML='<div class="dk">สรุปทั้งทีม (วันทำงาน = วันในเดือน − วันหยุด)</div><table class="otab">'+
+    d.sum.map(function(x){ return '<tr><td>'+esc(x.name)+(x.dates.length?'<br><small>หยุด '+x.dates.map(function(y){ return Number(y.slice(8)); }).join(', ')+'</small>':'')+'</td><td class="n">ทำงาน <b>'+x.work+'</b><br><small>ทำแล้ว '+x.worked+' · หยุด '+x.off+'</small></td></tr>'; }).join('')+'</table>';
+}
+function offTap(k){
+  var d=S.off; if(!d) return;
+  var who=d.admin ? S.oWho : S.user;
+  S.oSel=k;
+  if(!d.admin && k<d.today){ drawOff(); toast('วันที่ผ่านมาแล้ว แก้ไม่ได้', true); return; }
+  var had=d.offs.some(function(o){ return o.d===k && o.name===who; });
+  if(had) d.offs=d.offs.filter(function(o){ return !(o.d===k && o.name===who); }); else d.offs.push({d:k,name:who});
+  d.sum.forEach(function(x){ if(x.name===who){ x.dates=d.offs.filter(function(o){ return o.name===who; }).map(function(o){ return o.d; }).sort(); x.off=x.dates.length; x.work=d.days-x.off; } });
+  drawOff();
+  call('offToggle', Object.assign(auth(), {date:k, who:who})).then(function(r){
+    if(r.month===S.oMonth){ S.off=r; try{ localStorage.setItem('stk_off_'+r.month, JSON.stringify(r)); }catch(e){} drawOff(); }
+    toast(had ? 'ยกเลิกวันหยุดแล้ว' : 'จองวันหยุดแล้ว ✓');
+  }).catch(function(e){ toast(e.message||String(e), true); loadOff(); });
+}
+$('oPrev').onclick=function(){ S.oMonth=offMonthAdd(S.oMonth||today().slice(0,7), -1); S.oSel=''; loadOff(); };
+$('oNext').onclick=function(){ S.oMonth=offMonthAdd(S.oMonth||today().slice(0,7), 1); S.oSel=''; loadOff(); };
 function goHome(){ renderHome(); openSection('home'); }
 $('backBtn').onclick=goHome;
 function numRow(id, name, unit){
