@@ -240,7 +240,7 @@ body.wide .wrap,body.wide header{max-width:1040px}
     <div class="seg" id="fseg"><button data-m="make" class="on">ทำปลา (มาย)</button><button data-m="take">เบิกปลา</button></div>
     <div class="field"><label>วันที่</label><input type="date" id="fDate"></div>
     <div id="fTakeBox" class="hide"><div class="field"><label>เบิกไปที่</label><div class="chips" id="destChips"></div></div></div>
-    <h3 id="fBagsTitle">ทำปลาได้วันนี้ (ถุง)</h3><div class="card" id="fishList"></div>
+    <h3 id="fBagsTitle">ทำปลาได้วันนี้ (ชิ้น)</h3><div class="card" id="fishList"></div>
     <div id="fSauceBox"><h3>ต้มซอส (ถุงละ 5 ลิตร)</h3><div class="card" id="sauceList"></div></div>
     <h3 class="out">ของเสีย</h3><div class="card" id="fWasteList"></div>
     <div class="field"><label>หมายเหตุ</label><input id="fNote" placeholder="ถ้ามี"></div>
@@ -365,7 +365,7 @@ function auth(){ return { user:S.user, pin:S.pin, loc:S.loc }; }
 function applyInit(d){
   S.items=d.items; S.balance=d.balance; S.income=d.income; S.expense=d.expense; S.staff=d.staff;
   S.receivers=d.receivers||[]; S.fishPrep=d.fishPrep; S.sauceNames=d.sauces; S.branches=d.branches; S.flavors=d.flavors;
-  S.sell=d.sellBranches; S.booths=d.booths; S.markets=d.markets; S.riceFrom=d.riceFrom; S.fishDest=d.fishDest; S.grillDest=d.grillDest; S.hub=d.hub; S.waste=d.waste; S.fishTake=d.fishTake||[20,50,100];
+  S.sell=d.sellBranches; S.booths=d.booths; S.markets=d.markets; S.riceFrom=d.riceFrom; S.fishDest=d.fishDest; S.grillDest=d.grillDest; S.hub=d.hub; S.waste=d.waste; S.fishTake=d.fishTake||[20,40,60,80];
   document.title = d.shop + ' · สต๊อก & บัญชี';
   $('shopName').textContent = d.shop; $('loginShop').textContent = d.shop;
   S.user = d.staff.indexOf(S.user)>-1 ? S.user : (d.staff.indexOf(store.get('stk_user'))>-1 ? store.get('stk_user') : '');
@@ -551,7 +551,7 @@ function renderHome(){
   var t=[];
   var sell = S.sell.indexOf(S.loc)>-1, hub = S.loc===S.hub;
   if(sell || !S.loc) t.push('<button class="tilebtn wide" data-go="branch"><span class="ic">🐟</span><span><b>ส่งยอดปลา ปิดร้าน</b><small>ในถัง · ส่งเพิ่ม · เหลือ · ข้าว</small></span></button>');
-  if(hub || !S.loc || S.markets.indexOf(S.loc)>-1) t.push('<button class="tilebtn" data-go="fish"><span class="ic">🔪</span><span><b>'+(hub||!S.loc?'ทำปลา / เบิกปลา':'เบิกปลาจาก Hub')+'</b><small>นับเป็นถุง</small></span></button>');
+  if(hub || !S.loc || S.markets.indexOf(S.loc)>-1) t.push('<button class="tilebtn" data-go="fish"><span class="ic">🔪</span><span><b>'+(hub||!S.loc?'ทำปลา / เบิกปลา':'เบิกปลาจาก Hub')+'</b><small>นับเป็นชิ้น</small></span></button>');
   t.push('<button class="tilebtn" data-go="stock" data-m="out"><span class="ic">📦</span><span><b>เบิกของ</b><small>กล่อง ถุง ซอส ฯลฯ</small></span></button>');
   if(canReceive()) t.push('<button class="tilebtn" data-go="stock" data-m="in"><span class="ic">📥</span><span><b>รับของเข้า</b><small>ของที่ซื้อเข้ามา</small></span></button>');
   t.push('<button class="tilebtn" data-go="daily"><span class="ic">💰</span><span><b>บัญชีวันนี้</b><small>รายรับ · รายจ่าย</small></span></button>');
@@ -648,16 +648,16 @@ function setFishMode(m){
   S.fmode=m;
   Array.prototype.forEach.call(document.querySelectorAll('#fseg button'), function(x){ x.classList.toggle('on', x.dataset.m===m); });
   $('fTakeBox').classList.toggle('hide', m!=='take'); $('fSauceBox').classList.toggle('hide', m==='take');
-  $('fBagsTitle').textContent = m==='take' ? 'เบิกปลาหมักจาก Hub (ถุง · 1 ถุง = 2 ชิ้น)' : 'ทำปลาได้วันนี้ (ถุง)';
+  $('fBagsTitle').textContent = m==='take' ? 'เบิกปลาหมักจาก Hub (ชิ้น)' : 'ทำปลาได้วันนี้ (ชิ้น)';
   drawFishRows();
   updateSaveBtn();
 }
 function drawFishRows(){
-  if(S.fmode!=='take'){ $('fishList').innerHTML = S.fishPrep.map(function(n){ return numRow('fish', n, 'ถุง'); }).join(''); }
+  if(S.fmode!=='take'){ $('fishList').innerHTML = S.fishPrep.map(function(n){ return numRow('fish', n, 'ชิ้น'); }).join(''); }
   else {
     $('fishList').innerHTML = S.fishPrep.map(function(n){
       return '<div class="row"><div class="lbl">'+esc(n)+'</div><input type="hidden" data-g="fish" data-n="'+esc(n)+'" value="">' +
-        '<div class="picks">'+S.fishTake.map(function(c){ return '<button type="button" data-fv="'+c+'" data-fn="'+esc(n)+'">'+c+'</button>'; }).join('')+'<small>ถุง</small></div></div>';
+        '<div class="picks">'+S.fishTake.map(function(c){ return '<button type="button" data-fv="'+c+'" data-fn="'+esc(n)+'">'+c+'</button>'; }).join('')+'<small>ชิ้น</small></div></div>';
     }).join('');
     Array.prototype.forEach.call(document.querySelectorAll('#fishList [data-fv]'), function(b){
       b.onclick=function(){
@@ -837,7 +837,7 @@ $('saveBtn').onclick=function(){
   if(S.tab==='fish'){
     var f=vals('fish'), sc=vals('sauce'), fw=vals('fwaste'), take=S.fmode==='take', body='';
     if(take) body+='<div class="row"><div class="lbl">เบิกไป</div><div>'+esc(S.dest)+'</div></div>';
-    S.fishPrep.forEach(function(n){ body+='<div class="row"><div class="lbl">'+esc(n)+'</div><div>'+(f[n]||0)+' ถุง</div></div>'; });
+    S.fishPrep.forEach(function(n){ body+='<div class="row"><div class="lbl">'+esc(n)+'</div><div>'+(f[n]||0)+' ชิ้น</div></div>'; });
     if(!take) S.sauceNames.forEach(function(n){ body+='<div class="row"><div class="lbl">ต้ม'+esc(n)+'</div><div>'+(sc[n]||0)+' ถุง</div></div>'; });
     S.waste.forEach(function(n){ if(fw[n]) body+='<div class="row"><div class="lbl" style="color:var(--out)">'+esc(n)+'</div><div>'+fw[n]+' ชิ้น</div></div>'; });
     openModal((take?'เบิกปลา · ':'ทำปลา · ')+$('fDate').value, body, function(){
