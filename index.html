@@ -47,6 +47,10 @@ input:focus,select:focus{border-color:var(--ink);background:#fff}
 .bal{font-variant-numeric:tabular-nums;text-align:right}
 .bal b{font-weight:600;font-size:16px}
 .bal small{display:block;color:var(--mute);font-size:12px}
+.tag.red{background:var(--out);color:#fff}
+.alertbar{grid-column:1/-1;display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;background:#FBE9E7;border:1px solid #F1C4BD;color:#8E2A1F;border-radius:16px;padding:14px 16px;margin-bottom:12px}.alertbar b{font-size:16px}.alertbar small{display:block;color:#A3352B;margin-top:2px}
+.stk{display:flex;gap:8px;margin:10px 0 4px}.stk button{flex:1;font:inherit;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 6px;text-align:center;color:var(--ink)}.stk button b{display:block;font-size:22px}.stk .r b{color:#C0392B}.stk .o b{color:#D9822B}.stk .y b{color:#B7950B}.stk .g b{color:#2F6B4F}.stk button.on{outline:2px solid var(--ink)}
+.srow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.srow .dot{width:10px;height:10px;border-radius:50%;flex:none}.srow .n{flex:1}.srow .n small{display:block;color:var(--mute);font-size:12px}.srow .q{text-align:right;white-space:nowrap}
 .tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:99px;background:var(--outbg);color:var(--out);margin-left:6px;vertical-align:2px}
 .lowrow{background:#FFFBFA}
 .feed .row{font-size:13px}
@@ -216,7 +220,7 @@ body.wide .wrap,body.wide header{max-width:1040px}
   </section>
 
   <section id="tab-stock" class="hide">
-    <div class="seg" id="seg"><button data-m="in" class="on">รับของเข้า</button><button data-m="out">เบิกใช้</button></div>
+    <div class="seg" id="seg"><button data-m="in" class="on">รับของเข้า</button><button data-m="out">เบิกใช้</button><button data-m="count">นับยอดจริง</button></div>
     <p class="hint" id="segHint"></p>
     <div class="field hide" id="outLocBox"><label>เบิกไปลงสาขา</label><div class="chips" id="outLocChips"></div></div>
     <div class="field"><label>วันที่</label><input type="date" id="sDate"></div>
@@ -310,7 +314,9 @@ body.wide .wrap,body.wide header{max-width:1040px}
     <div class="dseg" id="dRange"><button data-r="day" class="on">วัน</button><button data-r="7">7 วัน</button><button data-r="30">30 วัน</button><button data-r="month">เดือนนี้</button></div>
     <div class="dnav"><button id="dPrev">‹</button><div id="dDay">วันนี้</div><button id="dNext">›</button></div>
     <div class="dchips" id="dBr"></div>
+    <div id="dashErr" class="hide" style="margin-top:12px;background:#FBE9E7;color:#8E2A1F;border-radius:12px;padding:12px 14px"></div>
     <div id="dashBody">
+      <div class="dcard" id="stkCard"><div class="dk2">📦 สถานะสต็อก <small class="muted">ทุกสาขารวม · แตะตัวเลขเพื่อกรอง</small></div><div class="stk" id="stkCnt"></div><div id="stkList"></div></div>
       <div class="dgrid3">
         <div class="dcard"><div class="dk">ยอดขาย (รายรับ)</div><div class="dv big" id="kSales">฿0</div><div class="dsub" id="kSalesSub"></div></div>
         <div class="dcard"><div class="dk">🐟 ปลาขายได้</div><div class="dv" id="kFish">0</div><div class="dsub" id="kFishSub"></div></div>
@@ -324,7 +330,7 @@ body.wide .wrap,body.wide header{max-width:1040px}
       <div class="dcard"><div class="dk2">แยกสาขา</div><div id="cBr"></div></div>
       <div class="dgrid2">
         <div class="dcard"><div class="dk2">รายจ่าย</div><div id="cExp"></div></div>
-        <div class="dcard"><div class="dk2">⚠️ ของใกล้หมด</div><div id="cLow" class="lowwrap"></div></div>
+        <div class="dcard"><div class="dk2">หมายเหตุ</div><div id="cLow" class="dsub">สถานะสต็อกดูได้ที่การ์ดด้านบนสุด</div></div>
       </div>
       <div class="dcard"><div class="dk2" id="cRecentT">ล่าสุด</div><div id="cRecent"></div></div>
     </div>
@@ -474,20 +480,22 @@ function calcDaily(){
 }
 
 // ---------- stock ----------
-var HINT = { in:'กรอกของที่ซื้อ/รับเข้ามา ระบบจะบวกเพิ่มในสต็อก', out:'กรอกของที่หยิบไปใช้ ระบบจะหักออกจากสต็อก และบันทึกว่าเบิกไปสาขาที่เลือกตอนเข้าใช้งาน' };
+var HINT = { count:'นับของที่มีอยู่จริงแล้วกรอกตัวเลข ระบบจะตั้งยอดคงเหลือเป็นตัวเลขนี้ (ใช้แก้ยอดติดลบ/ยอดไม่ตรง) · กรอกเฉพาะรายการที่นับ', in:'กรอกของที่ซื้อ/รับเข้ามา ระบบจะบวกเพิ่มในสต็อก', out:'กรอกของที่หยิบไปใช้ ระบบจะหักออกจากสต็อก และบันทึกว่าเบิกไปสาขาที่เลือกตอนเข้าใช้งาน' };
 Array.prototype.forEach.call(document.querySelectorAll('#seg button'), function(b){
   b.onclick=function(){ setMode(b.dataset.m); };
 });
 function canReceive(){ return (S.receivers||[]).indexOf(S.user) > -1; }
 function setMode(m){
-  if(m==='in' && !canReceive()) m='out';
+  if((m==='in'||m==='count') && !canReceive()) m='out';
   S.mode=m;
   var pick = m==='out' && !S.loc;
   $('outLocBox').classList.toggle('hide', !pick);
   if(pick){ if(S.branches.indexOf(S.outLoc)<0) S.outLoc=''; chipGroup('outLocChips', S.branches, function(){ return S.outLoc; }, function(v){ S.outLoc=v; updateSaveBtn(); }); }
-  Array.prototype.forEach.call(document.querySelectorAll('#seg button'),function(x){ x.classList.toggle('on',x.dataset.m===m); if(x.dataset.m==='in') x.classList.toggle('hide', !canReceive()); });
+  Array.prototype.forEach.call(document.querySelectorAll('#seg button'),function(x){ x.classList.toggle('on',x.dataset.m===m); if(x.dataset.m==='in'||x.dataset.m==='count') x.classList.toggle('hide', !canReceive()); });
   renderStock(); updateSaveBtn();
 }
+function stTag(b){ return b.qty<=0 ? ' <span class="tag red">'+(b.qty<0?'ติดลบ':'หมด')+'</span>' : (b.low?' <span class="tag">ใกล้หมด</span>':''); }
+function stockBad(){ return (S.balance||[]).filter(function(b){ return !b.extra && (b.qty<=0 || b.low); }); }
 function balOf(name){ var b=S.balance.filter(function(x){return x.name===name;})[0]; return b ? b : null; }
 function renderStock(){
   $('segHint').textContent = HINT[S.mode];
@@ -495,7 +503,7 @@ function renderStock(){
     var b = balOf(it.name);
     if (S.mode==='out' && it.choices && it.choices.length) {
       return '<div class="row" data-name="'+esc(it.name)+'"><div class="lbl">'+esc(it.name) +
-        (b ? '<small>เหลือ '+money(b.qty)+' '+esc(b.unit)+(b.low?' <span class="tag">ใกล้หมด</span>':'')+'</small>' : '') + '</div>' +
+        (b ? '<small>เหลือ '+money(b.qty)+' '+esc(b.unit)+stTag(b)+'</small>' : '') + '</div>' +
         '<div class="picks" data-s="'+i+'">' + it.choices.map(function(c){ return '<button type="button" data-v="'+c+'">'+money(c)+'</button>'; }).join('') + '<small>'+esc(it.unit)+'</small></div></div>';
     }
     var units = [it.unit].concat(it.packs.map(function(p){return p.name;}));
@@ -503,7 +511,7 @@ function renderStock(){
         var p = it.packs[j-1]; return '<option value="'+esc(u)+'">'+esc(u)+(p?' ('+p.qty+')':'')+'</option>'; }).join('') + '</select>'
       : '<div class="unit muted" style="font-size:13px;padding-left:2px">'+esc(it.unit)+'</div>';
     return '<div class="row" data-name="'+esc(it.name)+'"><div class="lbl">'+esc(it.name) +
-      (b ? '<small>เหลือ '+money(b.qty)+' '+esc(b.unit)+(b.low?' <span class="tag">ใกล้หมด</span>':'')+'</small>' : '') + '</div>' +
+      (b ? '<small>เหลือ '+money(b.qty)+' '+esc(b.unit)+stTag(b)+'</small>' : '') + '</div>' +
       '<input class="qty" type="number" inputmode="decimal" min="0" placeholder="0" data-s="'+i+'" data-f="qty">' + sel + '</div>';
   }).join('');
   Array.prototype.forEach.call(document.querySelectorAll('#tab-stock input, #tab-stock select'), function(el){ el.addEventListener('input', updateSaveBtn); });
@@ -563,13 +571,16 @@ function renderHome(){
   var t=[];
   var sell = S.sell.indexOf(S.loc)>-1, hub = S.loc===S.hub;
   if(sell || !S.loc) t.push('<button class="tilebtn wide" data-go="branch"><span class="ic">🐟</span><span><b>ส่งยอดปลา ปิดร้าน</b><small>ในถัง · ส่งเพิ่ม · เหลือ · ข้าว</small></span></button>');
-  if(hub || !S.loc || S.markets.indexOf(S.loc)>-1) t.push('<button class="tilebtn" data-go="fish"><span class="ic">🔪</span><span><b>'+(hub||!S.loc?'ทำปลา / เบิกปลา':'เบิกปลาจาก Hub')+'</b><small>นับเป็นชิ้น</small></span></button>');
+  if(hub || !S.loc || S.markets.indexOf(S.loc)>-1) t.push('<button class="tilebtn" data-go="fish"><span class="ic">🔪</span><span><b>'+(hub||!S.loc?'ทำปลา / เบิกปลา':'เบิกปลาจาก HUB')+'</b><small>นับเป็นชิ้น</small></span></button>');
   t.push('<button class="tilebtn" data-go="stock" data-m="out"><span class="ic">📦</span><span><b>เบิกของ</b><small>กล่อง ถุง ซอส ฯลฯ</small></span></button>');
   if(canReceive()) t.push('<button class="tilebtn" data-go="stock" data-m="in"><span class="ic">📥</span><span><b>รับของเข้า</b><small>ของที่ซื้อเข้ามา</small></span></button>');
   t.push('<button class="tilebtn" data-go="daily"><span class="ic">💰</span><span><b>บัญชีวันนี้</b><small>รายรับ · รายจ่าย</small></span></button>');
   if(canReceive()) t.push('<button class="tilebtn wide" data-go="dash" style="background:#fff;color:var(--ink);border-color:var(--line)"><span class="ic">📊</span><span><b>สรุปยอดวันนี้</b><small style="color:var(--mute)">ยอดขาย · ปลา · ข้าว · แยกสาขา</small></span></button>');
   t.push('<button class="tilebtn" data-go="off"><span class="ic">🗓️</span><span><b>วันหยุด</b><small>จองวันหยุด · สรุปวันทำงาน</small></span></button>');
   t.push('<button class="tilebtn" data-go="bal"><span class="ic">📋</span><span><b>ของคงเหลือ</b><small>ดูของที่ใกล้หมด</small></span></button>');
+  var bad = canReceive() ? stockBad() : [];
+  if(bad.length){ var nOut=bad.filter(function(b){return b.qty<=0;}).length;
+    t.unshift('<button class="alertbar" data-go="dash" data-stock="1"><span style="font-size:26px">⚠️</span><span><b>ของต้องสั่ง/ต้องนับ '+bad.length+' รายการ</b><small>'+(nOut?'หมดหรือติดลบ '+nOut+' · ':'')+esc(bad.slice(0,3).map(function(b){return b.name;}).join(', '))+(bad.length>3?' …':'')+' — แตะเพื่อดู</small></span></button>'); }
   $('homeTiles').innerHTML=t.join('');
   Array.prototype.forEach.call(document.querySelectorAll('#homeTiles [data-go]'), function(b){ b.onclick=function(){ openSection(b.dataset.go, b.dataset.m); }; });
 }
@@ -807,9 +818,25 @@ function loadDash(){
   call('dash2', Object.assign(auth(), {date:S.dDay, branch:S.dBr, range:S.dRange})).then(function(d){
     try{ store.set(key, JSON.stringify(d)); }catch(e){}
     if(want==='stk_dash_'+S.dRange+'_'+S.dDay+'_'+S.dBr) drawDash(d);
-  }).catch(function(e){ $('dashBody').style.opacity='1'; toast(e.message,true); });
+  }).catch(function(e){ $('dashBody').style.opacity='1'; $('dashErr').textContent='โหลดข้อมูลไม่สำเร็จ: '+e.message+' — แตะปุ่มช่วงเวลาอีกครั้งเพื่อลองใหม่'; $('dashErr').classList.remove('hide'); });
+}
+function drawStock(st){
+  if(!st){ $('stkCard').classList.add('hide'); return; } $('stkCard').classList.remove('hide');
+  var f=S.stkF||'bad', c=st.cnt;
+  var pills=[['bad','r','ต้องจัดการ',c.out+c.low],['out','r','หมด/ติดลบ',c.out],['low','o','ใกล้หมด',c.low],['warn','y','อีก ≤7 วัน',c.warn]];
+  $('stkCnt').innerHTML=pills.map(function(p){ return '<button class="'+p[1]+(f===p[0]?' on':'')+'" data-f="'+p[0]+'"><b>'+p[3]+'</b>'+p[2]+'</button>'; }).join('');
+  Array.prototype.forEach.call(document.querySelectorAll('#stkCnt button'), function(b){ b.onclick=function(){ S.stkF=b.dataset.f; S.stkAll=false; drawStock(st); }; });
+  var col={out:'#C0392B',low:'#D9822B',warn:'#E5C04B'};
+  var rows=st.rows.filter(function(r){ return f==='bad' ? (r.st==='out'||r.st==='low') : r.st===f; });
+  var more = rows.length>8 && !S.stkAll; if(more) rows=rows.slice(0,8);
+  var total = st.rows.filter(function(r){ return f==='bad' ? (r.st==='out'||r.st==='low') : r.st===f; }).length;
+  $('stkList').innerHTML = (rows.length ? rows.map(function(r){
+    return '<div class="srow"><span class="dot" style="background:'+col[r.st]+'"></span><div class="n">'+esc(r.name)+'<small>'+esc(r.why)+(r.avg?' · ใช้วันละ ~'+r.avg+' '+esc(r.unit):'')+'</small></div><div class="q"><b style="color:'+(r.st==='warn'?'var(--ink)':col[r.st])+'">'+money(r.qty)+'</b> '+esc(r.unit)+'</div></div>'; }).join('')
+    : '<div class="dempty">ไม่มีรายการ 👍</div>') + (more ? '<button id="stkMore" style="width:100%;margin-top:8px;font:inherit;border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px">ดูทั้งหมด ('+total+' รายการ)</button>' : '');
+  if(more) $('stkMore').onclick=function(){ S.stkAll=true; drawStock(st); };
 }
 function drawDash(d){
+  $('dashErr').classList.add('hide');
   $('dashBody').style.opacity='1';
   var net=d.sales-d.expense;
   $('kSales').textContent=baht(d.sales);
@@ -839,7 +866,8 @@ function drawDash(d){
   $('cExp').innerHTML=hbars(d.expenses, baht, '#A3352B');
   $('cRecent').innerHTML = d.recent.length ? d.recent.map(function(r){
     return '<div class="brow"><span class="muted" style="flex:0 0 46px">'+esc(r.t)+'</span><span style="flex:1">'+esc(r.what)+'<small class="muted"> · '+esc(r.who)+'</small></span><b>'+esc(r.v)+'</b></div>'; }).join('') : '<div class="dempty">วันนี้ยังไม่มีใครกรอก</div>';
-  $('cLow').innerHTML = d.low.length ? d.low.slice(0,10).map(function(b){ return '<span class="lowchip">'+esc(b.name)+' <b>'+b.qty+'</b> '+esc(b.unit)+'</span>'; }).join('') + (d.low.length>10?'<span class="lowchip" style="background:#F0EEE8;color:var(--mute)">+ อีก '+(d.low.length-10)+' รายการ</span>':'') : '<div class="dempty">ไม่มีของใกล้หมด 👍</div>';
+  drawStock(d.stock);
+  $('cLow').innerHTML = (d.low && d.low.length) ? d.low.slice(0,10).map(function(b){ return '<span class="lowchip">'+esc(b.name)+' <b>'+b.qty+'</b> '+esc(b.unit)+'</span>'; }).join('') + (d.low.length>10?'<span class="lowchip" style="background:#F0EEE8;color:var(--mute)">+ อีก '+(d.low.length-10)+' รายการ</span>':'') : '<div class="dempty">ไม่มีของใกล้หมด 👍</div>';
 }
 
 // ---------- save ----------
@@ -852,7 +880,7 @@ function updateSaveBtn(){
   if(S.tab==='branch'){ var ok=!!S.branch; btn.disabled=!ok; btn.textContent= !ok ? 'เลือกสาขาก่อน' : (S.wz<6 ? 'ถัดไป →' : 'ส่งยอด ✓'); return; }
   if(S.tab==='daily'){ var n=S.daily?(S.daily.income.length+S.daily.expense.length):0; btn.disabled=!n; btn.textContent= n ? 'ส่งบัญชีวันนี้ ('+n+' รายการ)' : 'กรอกยอดเงินก่อนส่ง'; }
   if(S.tab==='stock'){ var m=stockLines().length; var needLoc = S.mode==='out' && !S.loc && !S.outLoc;
-    var lbl={in:'บันทึกรับของเข้า',out:'บันทึกเบิกใช้'+(S.mode==='out'&&(S.loc||S.outLoc)?' → '+(S.loc||S.outLoc):'')}[S.mode];
+    var lbl={count:'บันทึกยอดนับจริง',in:'บันทึกรับของเข้า',out:'บันทึกเบิกใช้'+(S.mode==='out'&&(S.loc||S.outLoc)?' → '+(S.loc||S.outLoc):'')}[S.mode];
     btn.disabled=!m||needLoc; btn.textContent= !m ? 'กรอกจำนวนก่อนบันทึก' : (needLoc ? 'เลือกสาขาที่เบิกไปก่อน' : lbl+' ('+m+' รายการ)'); }
 }
 var pending=null;
