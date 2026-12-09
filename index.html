@@ -163,6 +163,9 @@ input:focus,select:focus{border-color:var(--ink);background:#fff}
 .ocal button.past{opacity:.45}
 .ocal button.me{background:var(--out);border-color:var(--out);color:#fff}
 .ocal button.me small{color:#fff}
+.ocal button.wait{background:#FFF1E0;border-color:#E9A84B}.ocal button.wait small{color:#B5651D;font-weight:600}
+.ocal button.no small{color:#999;text-decoration:line-through}
+.okbtn,.nobtn{font:inherit;font-size:13px;border-radius:9px;padding:8px 10px;border:1px solid var(--line);background:#fff;flex:none}.okbtn{background:#2F6B4F;color:#fff;border-color:#2F6B4F}
 .ocal button.sel{outline:2px solid #0e7c66;outline-offset:1px}
 .ocal .blank{min-height:58px}
 .osum{display:flex;gap:10px;margin-top:8px}.osum div{flex:1;background:#F6F5F1;border-radius:12px;padding:10px;text-align:center}.osum b{display:block;font-size:22px}
@@ -303,6 +306,7 @@ body.wide .wrap,body.wide header{max-width:1040px}
 
   <section id="tab-off" class="hide">
     <div class="dnav"><button id="oPrev">‹</button><div id="oMonth">เดือนนี้</div><button id="oNext">›</button></div>
+    <div class="dcard hide" id="oPend" style="border-color:#F1C4BD;background:#FFF8F6"></div>
     <div class="dchips hide" id="oWho"></div>
     <div class="ohint" id="oHint">แตะวันที่จะหยุด · แตะอีกครั้งเพื่อยกเลิก</div>
     <div class="ocal" id="oCal"></div>
@@ -377,7 +381,7 @@ function auth(){ return { user:S.user, pin:S.pin, loc:S.loc }; }
 function applyInit(d){
   S.items=d.items; S.balance=d.balance; S.income=d.income; S.expense=d.expense; S.staff=d.staff;
   S.receivers=d.receivers||[]; S.fishPrep=d.fishPrep; S.sauceNames=d.sauces; S.branches=d.branches; S.flavors=d.flavors;
-  S.sell=d.sellBranches; S.booths=d.booths; S.markets=d.markets; S.riceFrom=d.riceFrom; S.fishDest=d.fishDest; S.grillDest=d.grillDest; S.hub=d.hub; S.waste=d.waste; S.fishTake=d.fishTake||[20,40,60,80];
+  S.sell=d.sellBranches; S.booths=d.booths; S.markets=d.markets; S.riceFrom=d.riceFrom; S.fishDest=d.fishDest; S.grillDest=d.grillDest; S.hub=d.hub; S.waste=d.waste; S.fishTake=d.fishTake||[20,40,60,80]; S.offPending=d.offPending||0;
   document.title = d.shop + ' · สต็อก & บัญชี';
   $('shopName').textContent = d.shop; $('loginShop').textContent = d.shop;
   S.user = d.staff.indexOf(S.user)>-1 ? S.user : (d.staff.indexOf(store.get('stk_user'))>-1 ? store.get('stk_user') : '');
@@ -578,6 +582,7 @@ function renderHome(){
   if(canReceive()) t.push('<button class="tilebtn wide" data-go="dash" style="background:#fff;color:var(--ink);border-color:var(--line)"><span class="ic">📊</span><span><b>สรุปยอดวันนี้</b><small style="color:var(--mute)">ยอดขาย · ปลา · ข้าว · แยกสาขา</small></span></button>');
   t.push('<button class="tilebtn" data-go="off"><span class="ic">🗓️</span><span><b>วันหยุด</b><small>จองวันหยุด · สรุปวันทำงาน</small></span></button>');
   t.push('<button class="tilebtn" data-go="bal"><span class="ic">📋</span><span><b>ของคงเหลือ</b><small>ดูของที่ใกล้หมด</small></span></button>');
+  if(canReceive() && S.offPending>0) t.unshift('<button class="alertbar" data-go="off" style="background:#FFF1E0;border-color:#E9C79A;color:#7A4A10"><span style="font-size:26px">🗓️</span><span><b>คำขอวันหยุดรออนุมัติ '+S.offPending+' รายการ</b><small style="color:#9A6420">แตะเพื่ออนุมัติ / ไม่อนุมัติ</small></span></button>');
   var bad = canReceive() ? stockBad() : [];
   if(bad.length){ var nOut=bad.filter(function(b){return b.qty<=0;}).length;
     t.unshift('<button class="alertbar" data-go="dash" data-stock="1"><span style="font-size:26px">⚠️</span><span><b>ของต้องสั่ง/ต้องนับ '+bad.length+' รายการ</b><small>'+(nOut?'หมดหรือติดลบ '+nOut+' · ':'')+esc(bad.slice(0,3).map(function(b){return b.name;}).join(', '))+(bad.length>3?' …':'')+' — แตะเพื่อดู</small></span></button>'); }
@@ -617,15 +622,25 @@ function drawOff(){
     $('oWho').innerHTML=d.staff.map(function(n){ return '<button data-n="'+esc(n)+'" class="'+(n===who?'on':'')+'">'+esc(n)+'</button>'; }).join('');
     Array.prototype.forEach.call($('oWho').querySelectorAll('button'), function(b){ b.onclick=function(){ S.oWho=b.dataset.n; drawOff(); }; });
   }
-  $('oHint').textContent = d.admin && who!==S.user ? 'กำลังแก้วันหยุดของ '+who+' · แตะวันเพื่อเพิ่ม/ยกเลิก' : 'แตะวันที่จะหยุด · แตะอีกครั้งเพื่อยกเลิก';
-  var by={}; d.offs.forEach(function(o){ (by[o.d]=by[o.d]||[]).push(o.name); });
+  $('oHint').textContent = d.admin ? (who!==S.user ? 'กำลังลงวันหยุดให้ '+who+' (แอดมินลงให้ = อนุมัติทันที)' : 'แตะวันเพื่อลงวันหยุด · แตะอีกครั้งเพื่อยกเลิก') : 'แตะวันที่อยากหยุดเพื่อส่งคำขอ · ต้องรอแอดมินอนุมัติก่อน';
+  var pend=d.pending||[]; $('oPend').classList.toggle('hide', !(d.admin && pend.length));
+  if(d.admin && pend.length){
+    $('oPend').innerHTML='<div class="dk2" style="color:#8E2A1F">🗓️ คำขอวันหยุดรออนุมัติ ('+pend.length+')</div>'+pend.map(function(q,i){
+      return '<div class="srow"><div class="n"><b>'+esc(q.name)+'</b> · '+thDate(q.d)+'<small>'+(q.others.length?'วันนั้นหยุดอยู่แล้ว: '+esc(q.others.join(', ')):'ยังไม่มีใครหยุดวันนั้น')+'</small></div>'+
+        '<button class="okbtn" data-i="'+i+'" data-ok="1">อนุมัติ</button><button class="nobtn" data-i="'+i+'" data-ok="">ไม่อนุมัติ</button></div>'; }).join('');
+    Array.prototype.forEach.call(document.querySelectorAll('#oPend button'), function(b){ b.onclick=function(){
+      var q=pend[Number(b.dataset.i)], ok=!!b.dataset.ok; b.disabled=true; b.textContent='…';
+      call('offDecide', Object.assign(auth(), {date:q.d, who:q.name, ok:ok, month:S.oMonth})).then(function(r){ S.off=r; try{ localStorage.setItem('stk_off_'+r.month, JSON.stringify(r)); }catch(e){} S.offPending=(r.pending||[]).length; drawOff(); toast(ok?'อนุมัติแล้ว ✓':'ไม่อนุมัติแล้ว'); })
+        .catch(function(e){ toast(e.message||String(e), true); loadOff(); }); }; });
+  }
+  var by={}, stOf={}; d.offs.forEach(function(o){ var st=o.st||'อนุมัติ'; stOf[o.d+'|'+o.name]=st; if(st==='อนุมัติ') (by[o.d]=by[o.d]||[]).push(o.name); });
   var first=new Date(Number(p[0]), Number(p[1])-1, 1).getDay();
   var h=['อา','จ','อ','พ','พฤ','ศ','ส'].map(function(w){ return '<div class="wh">'+w+'</div>'; });
   for(var i=0;i<first;i++) h.push('<div class="blank"></div>');
   for(var day=1; day<=d.days; day++){
-    var k=d.month+'-'+('0'+day).slice(-2), names=by[k]||[], mine=names.indexOf(who)>-1;
-    var cls=[]; if(mine) cls.push('me'); if(k===d.today) cls.push('today'); if(k<d.today) cls.push('past'); if(k===S.oSel) cls.push('sel');
-    var sub = mine ? 'หยุด' + (names.length>1 ? ' +'+(names.length-1) : '') : (names.length ? names.length+' คนหยุด' : '');
+    var k=d.month+'-'+('0'+day).slice(-2), names=by[k]||[], mst=stOf[k+'|'+who], mine=mst==='อนุมัติ';
+    var cls=[]; if(mine) cls.push('me'); if(mst==='รออนุมัติ') cls.push('wait'); if(mst==='ไม่อนุมัติ') cls.push('no'); if(k===d.today) cls.push('today'); if(k<d.today) cls.push('past'); if(k===S.oSel) cls.push('sel');
+    var sub = mine ? 'หยุด' + (names.length>1 ? ' +'+(names.length-1) : '') : (mst==='รออนุมัติ' ? 'รออนุมัติ' : (mst==='ไม่อนุมัติ' ? 'ไม่อนุมัติ' : (names.length ? names.length+' คนหยุด' : '')));
     h.push('<button data-k="'+k+'" class="'+cls.join(' ')+'"><b>'+day+'</b><small>'+sub+'</small></button>');
   }
   $('oCal').innerHTML=h.join('');
@@ -646,13 +661,14 @@ function offTap(k){
   var who=d.admin ? S.oWho : S.user;
   S.oSel=k;
   if(!d.admin && k<d.today){ drawOff(); toast('วันที่ผ่านมาแล้ว แก้ไม่ได้', true); return; }
-  var had=d.offs.some(function(o){ return o.d===k && o.name===who; });
-  if(had) d.offs=d.offs.filter(function(o){ return !(o.d===k && o.name===who); }); else d.offs.push({d:k,name:who});
-  d.sum.forEach(function(x){ if(x.name===who){ x.dates=d.offs.filter(function(o){ return o.name===who; }).map(function(o){ return o.d; }).sort(); x.off=x.dates.length; x.work=d.days-x.off; } });
+  var cur=d.offs.filter(function(o){ return o.d===k && o.name===who; })[0], had=!!cur;
+  if(cur && !d.admin && cur.st==='ไม่อนุมัติ'){ cur.st='รออนุมัติ'; had=false; }
+  else if(had) d.offs=d.offs.filter(function(o){ return !(o.d===k && o.name===who); }); else d.offs.push({d:k,name:who,st:d.admin?'อนุมัติ':'รออนุมัติ'});
+  d.sum.forEach(function(x){ if(x.name===who){ x.dates=d.offs.filter(function(o){ return o.name===who && (o.st||'อนุมัติ')==='อนุมัติ'; }).map(function(o){ return o.d; }).sort(); x.off=x.dates.length; x.work=d.days-x.off; } });
   drawOff();
   call('offToggle', Object.assign(auth(), {date:k, who:who})).then(function(r){
     if(r.month===S.oMonth){ S.off=r; try{ localStorage.setItem('stk_off_'+r.month, JSON.stringify(r)); }catch(e){} drawOff(); }
-    toast(had ? 'ยกเลิกวันหยุดแล้ว' : 'จองวันหยุดแล้ว ✓');
+    toast({ask:'ส่งคำขอแล้ว รอแอดมินอนุมัติ',withdraw:'ถอนคำขอแล้ว',cancel:'ยกเลิกวันหยุดแล้ว',set:'ลงวันหยุดแล้ว ✓'}[r.act] || 'บันทึกแล้ว');
   }).catch(function(e){ toast(e.message||String(e), true); loadOff(); });
 }
 $('oPrev').onclick=function(){ S.oMonth=offMonthAdd(S.oMonth||today().slice(0,7), -1); S.oSel=''; loadOff(); };
