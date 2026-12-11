@@ -172,8 +172,8 @@ input:focus,select:focus{border-color:var(--ink);background:#fff}
 .otab{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}.otab td{padding:7px 4px;border-top:1px solid var(--line)}.otab td.n{text-align:right;white-space:nowrap}.otab small{color:var(--mute)}
 .dcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:12px}
 .dgrid3,.dgrid2{display:grid;gap:12px;margin-top:12px}.dgrid3>.dcard,.dgrid2>.dcard{margin-top:0}
-.dgrid3{grid-template-columns:1fr 1fr}.dgrid3>.dcard:first-child{grid-column:1/-1}
-@media(min-width:720px){.dgrid3{grid-template-columns:1.6fr 1fr 1fr}.dgrid3>.dcard:first-child{grid-column:auto}.dgrid2{grid-template-columns:1fr 1fr}}
+.dgrid3{grid-template-columns:1fr 1fr 1fr}.dgrid3>.dcard:first-child{grid-column:1/-1}
+@media(min-width:720px){.dgrid3{grid-template-columns:1.6fr 1fr 1fr 1fr}.dgrid3>.dcard:first-child{grid-column:auto}.dgrid2{grid-template-columns:1fr 1fr}}
 .dk{font-size:13px;color:var(--mute)}.dk2{font-size:14px;font-weight:600;color:#55524B;margin-bottom:10px}.dk2 small{font-weight:400;font-size:12px}
 .dv{font-size:30px;font-weight:600;letter-spacing:-.5px;margin-top:4px;font-variant-numeric:tabular-nums}.dv.big{font-size:38px}
 .dsub{font-size:13px;color:var(--mute);margin-top:4px}
@@ -287,15 +287,21 @@ body.wide .wrap,body.wide header{max-width:1040px}
         <div class="card" id="wasteList"></div>
       </div>
       <div class="wzstep" data-s="5">
+        <div class="q"><span class="e">🍢</span>วันนี้ขายเป็นไม้กี่ไม้?</div>
+        <p class="hint">นับแยกรส · ไม่ได้ขายเป็นไม้ กด "ถัดไป" ได้เลย</p>
+        <div class="card" id="stStick"></div>
+      </div>
+      <div class="wzstep" data-s="6">
         <div class="q"><span class="e">🍚</span>ข้าววันนี้</div>
         <div class="card" id="riceList"></div>
       </div>
-      <div class="wzstep" data-s="6">
+      <div class="wzstep" data-s="7">
         <div class="q"><span class="e">✅</span>ตรวจสอบก่อนส่ง</div>
         <div class="card bigsum"><div class="k">ขายปลาได้</div><div class="v" id="tSold">0</div><div class="k">ชิ้น</div></div>
         <div class="card sum" style="margin-top:10px">
           <div class="row"><div class="lbl">🪣 ยกมา + 🚚 ส่งเพิ่ม</div><div id="tGot">0 ชิ้น</div></div>
           <div class="row"><div class="lbl">🧊 เหลือ + 🗑️ เสีย</div><div id="tOff">0 ชิ้น</div></div>
+          <div class="row"><div class="lbl">🍢 ขายเป็นไม้</div><div id="tStick">0 ไม้</div></div>
           <div class="row"><div class="lbl">🍚 ข้าวขายได้</div><div id="tRice">0 ถ้วย</div></div>
         </div>
         <div id="sumDetail" class="card" style="margin-top:10px"></div>
@@ -325,11 +331,12 @@ body.wide .wrap,body.wide header{max-width:1040px}
         <div class="dcard"><div class="dk">ยอดขาย (รายรับ)</div><div class="dv big" id="kSales">฿0</div><div class="dsub" id="kSalesSub"></div></div>
         <div class="dcard"><div class="dk">🐟 ปลาขายได้</div><div class="dv" id="kFish">0</div><div class="dsub" id="kFishSub"></div></div>
         <div class="dcard"><div class="dk">🍚 ข้าวขายได้</div><div class="dv" id="kRice">0</div><div class="dsub" id="kRiceSub"></div></div>
+        <div class="dcard"><div class="dk">🍢 ขายเป็นไม้</div><div class="dv" id="kStick">0</div><div class="dsub">ไม้</div></div>
       </div>
       <div class="dcard"><div class="dk2"><span id="cTrendT">ยอดขาย 14 วัน</span> <small class="muted">แตะแท่งเพื่อดูวันนั้น</small></div><div id="cTrend" style="position:relative"></div><div id="cFishT" class="dk2" style="margin-top:14px">ปลาขายได้รายวัน (ชิ้น)</div><div id="cFishTrend" style="position:relative"></div></div>
       <div class="dgrid2">
         <div class="dcard"><div class="dk2">ช่องทางรายรับ</div><div id="cChan"></div></div>
-        <div class="dcard"><div class="dk2">ปลาขายได้แยกรส</div><div id="cFlav"></div></div>
+        <div class="dcard"><div class="dk2">ปลาขายได้แยกรส</div><div id="cFlav"></div><div class="dk2" style="margin-top:14px">🍢 ขายเป็นไม้แยกรส</div><div id="cStick"></div></div>
       </div>
       <div class="dcard"><div class="dk2">แยกสาขา</div><div id="cBr"></div></div>
       <div class="dgrid2">
@@ -744,22 +751,23 @@ document.addEventListener('click', function(e){
 });
 function drawBranchForm(){
   $('stStart').innerHTML=flavorRows('start'); $('stGot').innerHTML=flavorRows('got'); $('stLeft').innerHTML=flavorRows('left');
+  $('stStick').innerHTML=S.flavors.map(function(n){ return stepRow('stick', n); }).join(''); $('stStick').classList.add('showx');
   $('wasteList').innerHTML = S.waste.map(function(n){ return stepRow('waste', n, n==='ย่างพัง'?'🔥 ย่างพัง':'🤢 '+n); }).join('');
   var src = S.riceFrom[S.branch];
   $('riceList').innerHTML = (src ? src.map(function(f){ return stepRow('rice', f, 'รับข้าวจาก '+(f===S.hub?'Hub':f.replace('ตลาด',''))+' (ถ้วย)'); }).join('') : stepRow('rice','self','ข้าวตั้งต้น (ถ้วย)')) +
     stepRow('rice','left','ข้าวเหลือ (ถ้วย)');
-  ['start','got','left','waste','rice'].forEach(numInputs);
+  ['start','got','left','waste','rice','stick'].forEach(numInputs);
   calcBranch(); loadPrevLeft();
 }
 function wzMin(){ return S.sell.indexOf(S.loc)>-1 ? 1 : 0; }
 function wzGo(i){
-  S.wz=Math.max(0,Math.min(6,i));
+  S.wz=Math.max(0,Math.min(7,i));
   Array.prototype.forEach.call(document.querySelectorAll('.wzstep'), function(el){ el.classList.toggle('on', Number(el.dataset.s)===S.wz); });
-  $('wzDots').innerHTML=[0,1,2,3,4,5,6].slice(wzMin()).map(function(k){ return '<i class="'+(k<=S.wz?'on':'')+'"></i>'; }).join('');
+  $('wzDots').innerHTML=[0,1,2,3,4,5,6,7].slice(wzMin()).map(function(k){ return '<i class="'+(k<=S.wz?'on':'')+'"></i>'; }).join('');
   var d=$('bDate').value.split('-').reverse().join('/');
   $('wzCtx').innerHTML = S.wz>0 && S.branch ? esc(S.branch)+' · '+d+' · <a href="#" id="wzChange">เปลี่ยน</a>' : '';
   if($('wzChange')) $('wzChange').onclick=function(ev){ ev.preventDefault(); wzGo(0); };
-  if(S.wz===6) drawSummary();
+  if(S.wz===7) drawSummary();
   $('prevBtn').classList.toggle('hide', S.wz<=wzMin());
   updateSaveBtn(); window.scrollTo(0,0);
 }
@@ -790,6 +798,7 @@ function calcBranch(){
   $('tSold').style.color = sold<0 ? 'var(--out)' : 'var(--ink)';
   var rin=0; for(var k in r) if(k!=='left') rin+=Number(r[k])||0;
   var rs=rin-(Number(r.left)||0);
+  if($('tStick')) $('tStick').textContent=sumObj(vals('stick'))+' ไม้';
   if($('tRice')){ $('tRice').textContent=rs+' ถ้วย'; $('tRice').style.color = rs<0 ? 'var(--out)' : 'var(--ink)'; }
   return {sold:sold, rice:rs, got:gt};
 }
@@ -866,6 +875,7 @@ function drawDash(d){
   $('cFishTrend').innerHTML=trendSvg(d.trend,'fish');
   $('kRice').textContent=Number(d.rice).toLocaleString();
   $('kRiceSub').textContent='ถ้วย';
+  $('kStick').textContent=Number(d.sticks||0).toLocaleString();
   $('cTrend').innerHTML=trendSvg(d.trend,'sales');
   var tip=$('dtip');
   Array.prototype.forEach.call(document.querySelectorAll('#cTrend .tb'), function(g){
@@ -877,6 +887,7 @@ function drawDash(d){
   });
   $('cChan').innerHTML=hbars(d.channels, baht, '#2F6B4F');
   $('cFlav').innerHTML=hbars(d.flavors, function(v){ return v+' ชิ้น'; }, '#B5651D');
+  $('cStick').innerHTML=hbars(d.stickFlavors||[], function(v){ return v+' ไม้'; }, '#C2913A');
   $('cBr').innerHTML = d.byBranch.length ? d.byBranch.map(function(b){
     return '<div class="brow"><span>'+esc(b.name)+'</span><span class="muted">'+b.fish+' ชิ้น</span><b>'+baht(b.sales)+'</b></div>'; }).join('') : '<div class="dempty">ยังไม่มีข้อมูล</div>';
   $('cExp').innerHTML=hbars(d.expenses, baht, '#A3352B');
@@ -893,7 +904,7 @@ function updateSaveBtn(){
     var any = sumObj(vals('fish'))>0 || sumObj(vals('fwaste'))>0 || (S.fmode==='make' && sumObj(vals('sauce'))>0);
     if(S.fmode==='take' && !S.dest){ btn.disabled=true; btn.textContent='เลือกปลายทางก่อน'; return; }
     btn.disabled=!any; btn.textContent= !any ? 'กรอกจำนวนก่อนบันทึก' : (S.fmode==='take' ? 'บันทึกเบิกปลา → '+S.dest : 'บันทึกการทำปลา'); return; }
-  if(S.tab==='branch'){ var ok=!!S.branch; btn.disabled=!ok; btn.textContent= !ok ? 'เลือกสาขาก่อน' : (S.wz<6 ? 'ถัดไป →' : 'ส่งยอด ✓'); return; }
+  if(S.tab==='branch'){ var ok=!!S.branch; btn.disabled=!ok; btn.textContent= !ok ? 'เลือกสาขาก่อน' : (S.wz<7 ? 'ถัดไป →' : 'ส่งยอด ✓'); return; }
   if(S.tab==='daily'){ var n=S.daily?(S.daily.income.length+S.daily.expense.length):0; btn.disabled=!n; btn.textContent= n ? 'ส่งบัญชีวันนี้ ('+n+' รายการ)' : 'กรอกยอดเงินก่อนส่ง'; }
   if(S.tab==='stock'){ var m=stockLines().length; var needLoc = S.mode==='out' && !S.loc && !S.outLoc;
     var lbl={count:'บันทึกยอดนับจริง',in:'บันทึกรับของเข้า',out:'บันทึกเบิกใช้'+(S.mode==='out'&&(S.loc||S.outLoc)?' → '+(S.loc||S.outLoc):'')}[S.mode];
@@ -914,10 +925,10 @@ $('saveBtn').onclick=function(){
     return;
   }
   if(S.tab==='branch'){
-    if(S.wz<6){ wzGo(S.wz+1); return; }
+    if(S.wz<7){ wzGo(S.wz+1); return; }
     var st=vals('start'), g=vals('got'), l=vals('left'), w=vals('waste'), r=vals('rice'), sb=$('saveBtn');
     sb.disabled=true; sb.textContent='กำลังส่ง…';
-    call('saveBranch', Object.assign(auth(), {date:$('bDate').value, branch:S.branch, start:st, got:g, left:l, waste:w, rice:r, note:$('bNote').value.trim()}))
+    call('saveBranch', Object.assign(auth(), {date:$('bDate').value, branch:S.branch, start:st, got:g, left:l, waste:w, rice:r, stick:vals('stick'), note:$('bNote').value.trim()}))
       .then(function(){ toast('ส่งยอดเรียบร้อย ✓'); $('bNote').value=''; drawBranchForm(); goHome(); })
       .catch(function(e){ toast(e.message,true); updateSaveBtn(); });
     return;
