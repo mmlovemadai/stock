@@ -48,6 +48,8 @@
   .err{color:var(--bad);font-size:14px;text-align:center;margin-top:12px;min-height:20px}
   .hide{display:none!important}
   .loading{text-align:center;color:var(--mute);padding-top:120px}
+  .fishmsg{padding:14px 0;color:var(--mute);font-size:14px}.fishmsg a{color:var(--ink);font-weight:600}
+  .fr{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -61,13 +63,12 @@
     <section><div class="label">ชื่อ</div><div class="chips" id="staff"></div></section>
     <section><div class="label">สาขา</div><div class="chips" id="branch"></div></section>
 
-    <section><div class="label">ปลา (ตัว)</div><div class="card" id="fish"></div></section>
+    <section><div class="label">ปลา (ชิ้น) · ดึงจาก "ส่งยอดปลา" อัตโนมัติ</div><div class="card" id="fish"><div class="fishmsg">เลือกสาขาก่อน</div></div></section>
 
     <section><div class="label">เงินสด (บาท)</div>
       <div class="card">
         <div class="money"><span>เงินทอนตอนเปิด</span><input id="float" inputmode="decimal" placeholder="0"></div>
-        <div class="money"><span>จ่ายออกจากลิ้นชัก</span><input id="expense" inputmode="decimal" placeholder="0"></div>
-        <input id="expenseNote" class="wide hide" placeholder="จ่ายค่าอะไร เช่น น้ำแข็ง">
+        <div class="money"><span style="color:var(--mute);font-size:13px">รายจ่าย (น้ำแข็ง ค่าไฟ ฯลฯ) ลงที่หน้า "บัญชีวันนี้"</span></div>
         <div class="money total"><span>เงินสดนับได้ตอนปิด</span><input id="cash" inputmode="decimal" placeholder="0"></div>
       </div>
     </section>
@@ -118,23 +119,34 @@ async function init(){
   if (C.staff.indexOf(staff) < 0) staff = null;
   if (C.branches.indexOf(branch) < 0) branch = null;
   chips($('staff'), C.staff, () => staff, n => { staff = n; mem.set('staff', n); });
-  chips($('branch'), C.branches, () => branch, n => { branch = n; mem.set('branch', n); });
+  chips($('branch'), C.branches, () => branch, n => { branch = n; mem.set('branch', n); loadFish(); });
   $('date').value = C.today || todayBkk();
   $('sub').textContent = 'กรอกตอนปิดร้าน';
-  $('fish').innerHTML = C.flavors.map((f,i) =>
-    '<div class="fish"><div class="name">'+f+'</div><div class="cnt">' +
-    [['in','รับมา'],['left','เหลือ'],['waste','เสีย']].map(([k,t]) =>
-      '<div><div class="k">'+t+'</div><div class="step"><button type="button" data-d="-1">−</button>' +
-      '<input inputmode="numeric" data-f="'+i+'" data-k="'+k+'" value="0"><button type="button" data-d="1">+</button></div></div>').join('') +
-    '</div></div>').join('');
-  document.querySelectorAll('.step button').forEach(b => b.onclick = () => {
-    const inp = b.parentNode.querySelector('input');
-    inp.value = Math.max(0, (parseInt(inp.value,10) || 0) + Number(b.dataset.d));
-  });
-  document.querySelectorAll('.step input').forEach(i => i.onfocus = () => { if (i.value === '0') i.value = ''; });
-  document.querySelectorAll('.step input').forEach(i => i.onblur = () => { if (i.value === '') i.value = '0'; });
-  $('expense').oninput = () => $('expenseNote').classList.toggle('hide', !(num($('expense').value) > 0));
+  $('date').onchange = loadFish;
   $('loading').classList.add('hide'); $('form').classList.remove('hide'); $('bar').classList.remove('hide');
+  loadFish();
+}
+
+const STOCK_API = 'https://script.google.com/macros/s/AKfycbw6PbpRBn45CwTE_4sTLNOXRGTFyX_qR9DDvRAUMylC098S8fd27wdwzwf6r1wC97qf/exec';
+let FISH = null;
+async function loadFish(){
+  FISH = null;
+  const el = $('fish');
+  if (!branch) { el.innerHTML = '<div class="fishmsg">เลือกสาขาก่อน</div>'; return; }
+  el.innerHTML = '<div class="fishmsg">กำลังดึงยอดปลา...</div>';
+  const b = branch, d = $('date').value;
+  try {
+    const r = await fetch(STOCK_API, { method: 'POST', body: JSON.stringify({ action: 'closeFish', payload: { branch: b, date: d } }) }).then(x => x.json());
+    if (b !== branch || d !== $('date').value) return;
+    if (!r.ok) throw new Error(r.error);
+    const x = r.data;
+    if (!x.found) { el.innerHTML = '<div class="fishmsg">ยังไม่มียอดปลาของ ' + b + ' วันที่ ' + d.split('-').reverse().join('/') + '<br>ไปกด <a href="./?page=branch">ส่งยอดปลา</a> ก่อน แล้วกลับมาหน้านี้</div>'; return; }
+    FISH = x.fish;
+    el.innerHTML = C.flavors.filter(f => FISH[f] && (FISH[f].in || FISH[f].left || FISH[f].waste))
+      .map(f => '<div class="fr"><span>' + f + '</span><span>รับ ' + FISH[f].in + ' · เหลือ ' + FISH[f].left + ' · เสีย ' + FISH[f].waste + '</span></div>').join('') +
+      '<div class="fr"><b>ขายได้</b><b>' + x.sold + ' ชิ้น</b></div>' +
+      '<div class="fishmsg" style="padding:4px 0 10px">ส่งยอดโดย ' + x.who + (x.at ? ' เวลา ' + x.at : '') + ' · ตัวเลขผิด ให้แก้ที่หน้าส่งยอดปลา</div>';
+  } catch (e) { if (b === branch) el.innerHTML = '<div class="fishmsg">ดึงยอดปลาไม่ได้ ลองกดเลือกสาขาอีกครั้ง</div>'; }
 }
 
 function chips(el, list, cur, set){
@@ -152,12 +164,8 @@ function baht(n){ return '฿' + Number(n).toLocaleString('en-US'); }
 
 function collect(){
   const fish = {};
-  C.flavors.forEach((f,i) => {
-    fish[f] = {};
-    ['in','left','waste'].forEach(k => fish[f][k] = num(document.querySelector('[data-f="'+i+'"][data-k="'+k+'"]').value));
-  });
-  return { staff, branch, date: $('date').value, float: num($('float').value), expense: num($('expense').value),
-    expenseNote: $('expenseNote').value.trim(), cash: num($('cash').value), note: $('note').value.trim(), fish };
+  C.flavors.forEach(f => { const y = (FISH && FISH[f]) || {}; fish[f] = { in: y.in || 0, left: y.left || 0, waste: y.waste || 0 }; });
+  return { staff, branch, date: $('date').value, float: num($('float').value), expense: 0, expenseNote: '', cash: num($('cash').value), note: $('note').value.trim(), fish };
 }
 
 function show(s){
@@ -178,12 +186,13 @@ $('next').onclick = async () => {
   if (step === 'form') {
     if (!staff) return $('err').textContent = 'กดเลือกชื่อ';
     if (!branch) return $('err').textContent = 'กดเลือกสาขา';
+    if (!FISH) return $('err').textContent = 'ยังไม่มียอดปลา ส่งยอดปลาก่อน';
     if ($('cash').value.trim() === '') return $('err').textContent = 'ใส่เงินสดที่นับได้';
     const d = collect();
     if (d.expense > 0 && !d.expenseNote) return $('err').textContent = 'เขียนว่าจ่ายค่าอะไร';
     let h = row(d.staff, d.branch) + row('วันที่', d.date);
-    C.flavors.forEach(f => { const x = d.fish[f]; h += row(f, 'รับ ' + x.in + ' · เหลือ ' + x.left + ' · เสีย ' + x.waste); });
-    h += row('เงินทอนตอนเปิด', baht(d.float)) + row('จ่ายออก', baht(d.expense) + (d.expenseNote ? ' (' + d.expenseNote + ')' : '')) + row('เงินสดนับได้', baht(d.cash));
+    C.flavors.forEach(f => { const x = d.fish[f]; if (x.in || x.left || x.waste) h += row(f, 'รับ ' + x.in + ' · เหลือ ' + x.left + ' · เสีย ' + x.waste); });
+    h += row('เงินทอนตอนเปิด', baht(d.float)) + row('เงินสดนับได้', baht(d.cash));
     if (d.note) h += row('หมายเหตุ', d.note);
     $('review').innerHTML = h;
     show('review');
