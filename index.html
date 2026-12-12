@@ -48,6 +48,7 @@ input:focus,select:focus{border-color:var(--ink);background:#fff}
 .bal b{font-weight:600;font-size:16px}
 .bal small{display:block;color:var(--mute);font-size:12px}
 .tag.red{background:var(--out);color:#fff}
+.wdcard{grid-column:1/-1;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:12px}.wdh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px}.wdh small{color:var(--mute);font-size:12px}.wdr{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.wdr:first-of-type{border-top:0}.wdt{color:var(--mute);font-size:12px;min-width:44px;padding-top:2px}.wdr small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
 .alertbar{grid-column:1/-1;display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;background:#FBE9E7;border:1px solid #F1C4BD;color:#8E2A1F;border-radius:16px;padding:14px 16px;margin-bottom:12px}.alertbar b{font-size:16px}.alertbar small{display:block;color:#A3352B;margin-top:2px}
 .stk{display:flex;gap:8px;margin:10px 0 4px}.stk button{flex:1;font:inherit;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 6px;text-align:center;color:var(--ink)}.stk button b{display:block;font-size:22px}.stk .r b{color:#C0392B}.stk .o b{color:#D9822B}.stk .y b{color:#B7950B}.stk .g b{color:#2F6B4F}.stk button.on{outline:2px solid var(--ink)}
 .srow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.srow .dot{width:10px;height:10px;border-radius:50%;flex:none}.srow .n{flex:1}.srow .n small{display:block;color:var(--mute);font-size:12px}.srow .q{text-align:right;white-space:nowrap}
@@ -268,19 +269,19 @@ body.wide .wrap,body.wide header{max-width:1040px}
         <div class="field"><label>วันที่</label><input type="date" id="bDate"></div>
       </div>
       <div class="wzstep" data-s="1">
-        <div class="q"><span class="e">🪣</span>ตอนเปิดร้าน ปลาในถังมีกี่ถุง?</div>
-        <p class="hint">นับเป็นถุง · 1 ถุง = 2 ชิ้น · เหลือครึ่งถุง ใส่ 0.5</p>
+        <div class="q"><span class="e">🪣</span>ตอนเปิดร้าน ปลาในถังมีกี่<span class="uw">ถุง</span>?</div>
+        <p class="hint bagonly">นับเป็นถุง · 1 ถุง = 2 ชิ้น · เหลือครึ่งถุง ใส่ 0.5</p>
         <p class="hint" id="prevNote"></p>
         <div class="card" id="stStart"></div>
       </div>
       <div class="wzstep" data-s="2">
-        <div class="q"><span class="e">🚚</span>วันนี้มีคนส่งปลามาเพิ่มกี่ถุง?</div>
+        <div class="q"><span class="e">🚚</span><span id="qGot">วันนี้มีคนส่งปลามาเพิ่มกี่ถุง?</span></div>
         <p class="hint">ไม่มีส่งเพิ่ม กด "ถัดไป" ได้เลย</p>
         <div class="card" id="stGot"></div>
       </div>
       <div class="wzstep" data-s="3">
-        <div class="q"><span class="e">🧊</span>ปิดร้าน ปลาในถังเหลือกี่ถุง?</div>
-        <p class="hint">เหลือครึ่งถุง (1 ชิ้น) ใส่ 0.5</p>
+        <div class="q"><span class="e">🧊</span>ปิดร้าน ปลาในถังเหลือกี่<span class="uw">ถุง</span>?</div>
+        <p class="hint bagonly">เหลือครึ่งถุง (1 ชิ้น) ใส่ 0.5</p>
         <div class="card" id="stLeft"></div>
       </div>
       <div class="wzstep" data-s="4">
@@ -390,7 +391,7 @@ function auth(){ return { user:S.user, pin:S.pin, loc:S.loc }; }
 function applyInit(d){
   S.items=d.items; S.balance=d.balance; S.income=d.income; S.expense=d.expense; S.staff=d.staff;
   S.receivers=d.receivers||[]; S.fishPrep=d.fishPrep; S.sauceNames=d.sauces; S.branches=d.branches; S.flavors=d.flavors;
-  S.sell=d.sellBranches; S.booths=d.booths; S.markets=d.markets; S.riceFrom=d.riceFrom; S.fishDest=d.fishDest; S.grillDest=d.grillDest; S.hub=d.hub; S.waste=d.waste; S.fishTake=d.fishTake||[20,40,60,80]; S.offPending=d.offPending||0; S.lineFull=!!d.lineFull;
+  S.sell=d.sellBranches; S.booths=d.booths; S.markets=d.markets; S.riceFrom=d.riceFrom; S.fishDest=d.fishDest; S.grillDest=d.grillDest; S.hub=d.hub; S.waste=d.waste; S.fishTake=d.fishTake||[20,40,60,80]; S.offPending=d.offPending||0; S.lineFull=!!d.lineFull; S.wd=d.withdraw||null;
   document.title = d.shop + ' · สต็อก & บัญชี';
   $('shopName').textContent = d.shop; $('loginShop').textContent = d.shop;
   S.user = d.staff.indexOf(S.user)>-1 ? S.user : (d.staff.indexOf(store.get('stk_user'))>-1 ? store.get('stk_user') : '');
@@ -591,6 +592,10 @@ function renderHome(){
   if(canReceive()) t.push('<button class="tilebtn wide" data-go="dash" style="background:#fff;color:var(--ink);border-color:var(--line)"><span class="ic">📊</span><span><b>สรุปยอดวันนี้</b><small style="color:var(--mute)">ยอดขาย · ปลา · ข้าว · แยกสาขา</small></span></button>');
   t.push('<button class="tilebtn" data-go="off"><span class="ic">🗓️</span><span><b>วันหยุด</b><small>จองวันหยุด · สรุปวันทำงาน</small></span></button>');
   t.push('<button class="tilebtn" data-go="bal"><span class="ic">📋</span><span><b>ของคงเหลือ</b><small>ดูของที่ใกล้หมด</small></span></button>');
+  if(S.wd){ var td=S.wd.filter(function(x){ return x.d==='วันนี้'; }), shown=(td.length?td:S.wd).slice(0,8);
+    t.unshift('<div class="wdcard"><div class="wdh"><b>📦 ใครเบิกอะไร'+(td.length?' · วันนี้ '+td.length+' ครั้ง':'')+'</b><small>'+(td.length?'':(S.wd.length?'วันนี้ยังไม่มี · แสดงของเมื่อวาน':'วันนี้กับเมื่อวานยังไม่มีใครเบิก'))+'</small></div>'+
+      shown.map(function(x){ return '<div class="wdr"><span class="wdt">'+(x.d==='วันนี้'?'':'เมื่อวาน ')+esc(x.t)+'</span><span><b>'+esc(x.who)+'</b>'+(x.loc?' → '+esc(x.loc):'')+'<small>'+esc(x.items.join(' · '))+'</small></span></div>'; }).join('')+
+      ((td.length||S.wd.length)>8?'<div class="wdr muted" style="justify-content:center">ดูทั้งหมดที่ "ของคงเหลือ"</div>':'')+'</div>'); }
   if(canReceive() && S.lineFull) t.unshift('<div class="alertbar" style="background:#F8ECEA;border-color:#E6B8B2;color:#7A231B"><span style="font-size:26px">🔕</span><span><b>LINE แจ้งเตือนเต็มโควต้าเดือนนี้</b><small>ข้อความฟรี 300 ข้อความ/เดือนหมดแล้ว · ระบบยังบันทึกปกติ ดูยอดในแอปแทน</small></span></div>');
   if(canReceive() && S.offPending>0) t.unshift('<button class="alertbar" data-go="off" style="background:#FFF1E0;border-color:#E9C79A;color:#7A4A10"><span style="font-size:26px">🗓️</span><span><b>คำขอวันหยุดรออนุมัติ '+S.offPending+' รายการ</b><small style="color:#9A6420">แตะเพื่ออนุมัติ / ไม่อนุมัติ</small></span></button>');
   var bad = canReceive() ? stockBad() : [];
@@ -739,8 +744,9 @@ function renderBranch(){
 function riceRow(key, label){ return '<div class="row"><div class="lbl">'+esc(label)+'</div><input class="qty" type="number" inputmode="numeric" min="0" placeholder="0" data-g="rice" data-n="'+esc(key)+'"><div class="unitlbl">ถ้วย</div></div>'; }
 var FCOL={'เทริยากิ':'#B5651D','ไทยเฮิร์บ':'#2F6B4F','เกลือ':'#8A8780','หมาล่า':'#A3352B','ไทยล่า':'#C2913A'};
 var BAGG={start:1,got:1,left:1}, PCS=2;
+function bf(){ return isBooth()?1:PCS; }   // บูธรับปลาย่าง นับเป็นชิ้น · สาขาอื่นนับปลาหมักเป็นถุง
 function stepRow(g, n, label){
-  var bag=BAGG[g];
+  var bag=BAGG[g] && !isBooth();
   return '<div class="row stp'+(S.fishPrep.indexOf(n)<0 && S.flavors.indexOf(n)>-1 ?' extra':'')+'"><div class="lbl"><i class="fdot" style="background:'+(FCOL[n]||'#999')+'"></i>'+esc(label||n)+'<small data-o="'+esc(n)+'" data-og="'+g+'"></small></div>'+
     '<button type="button" class="pm" data-pm="-1">−</button><input type="number" inputmode="'+(bag?'decimal" step="0.5" data-bag="1':'numeric')+'" min="0" placeholder="0" data-g="'+g+'" data-n="'+esc(n)+'"><button type="button" class="pm" data-pm="1">+</button></div>';
 }
@@ -756,6 +762,9 @@ document.addEventListener('click', function(e){
   if(m){ m.parentNode.classList.add('showx'); m.remove(); }
 });
 function drawBranchForm(){
+  Array.prototype.forEach.call(document.querySelectorAll('#tab-branch .uw'), function(el){ el.textContent=isBooth()?'ชิ้น':'ถุง'; });
+  Array.prototype.forEach.call(document.querySelectorAll('#tab-branch .bagonly'), function(el){ el.classList.toggle('hide', isBooth()); });
+  $('qGot').textContent = isBooth() ? 'วันนี้รับปลาย่างมากี่ชิ้น?' : 'วันนี้มีคนส่งปลามาเพิ่มกี่ถุง?';
   $('stStart').innerHTML=flavorRows('start'); $('stGot').innerHTML=flavorRows('got'); $('stLeft').innerHTML=flavorRows('left');
   $('stStick').innerHTML=S.flavors.map(function(n){ return stepRow('stick', n); }).join(''); $('stStick').classList.add('showx');
   $('wasteList').innerHTML = S.waste.map(function(n){ return stepRow('waste', n, n==='ย่างพัง'?'🔥 ย่างพัง':'🤢 '+n); }).join('');
@@ -780,7 +789,7 @@ function wzGo(i){
 $('prevBtn').onclick=function(){ wzGo(S.wz-1); };
 function drawSummary(){
   var st=vals('start'), g=vals('got'), l=vals('left'), h='';
-  S.flavors.forEach(function(n){ var a=Number(st[n])||0, b=Number(g[n])||0, c=Number(l[n])||0; if(a||b||c) h+='<div class="row"><div class="lbl"><i class="fdot" style="background:'+(FCOL[n]||'#999')+'"></i>'+esc(n)+'<small>ในถัง '+a/PCS+' + ส่ง '+b/PCS+' − เหลือ '+c/PCS+' ถุง</small></div><div><b>'+(a+b-c)+'</b> ชิ้น</div></div>'; });
+  S.flavors.forEach(function(n){ var a=Number(st[n])||0, b=Number(g[n])||0, c=Number(l[n])||0; if(a||b||c) h+='<div class="row"><div class="lbl"><i class="fdot" style="background:'+(FCOL[n]||'#999')+'"></i>'+esc(n)+'<small>ในถัง '+a/bf()+' + '+(isBooth()?'รับ':'ส่ง')+' '+b/bf()+' − เหลือ '+c/bf()+' '+(isBooth()?'ชิ้น':'ถุง')+'</small></div><div><b>'+(a+b-c)+'</b> ชิ้น</div></div>'; });
   $('sumDetail').innerHTML = h || '<div class="row muted">ยังไม่ได้กรอกปลา</div>';
   calcBranch();
 }
@@ -791,14 +800,14 @@ function loadPrevLeft(){
     if(S.branch!==br || $('bDate').value!==dt) return;
     S.prev=pv;
     if(!pv.found){ $('prevNote').textContent='นับปลาในถังตอนเปิดร้าน ถ้าไม่มีเลย กดถัดไป'; return; }
-    S.flavors.forEach(function(n){ var el=document.querySelector('[data-g="start"][data-n="'+n+'"]'); if(el && el.value==='' && pv.left[n]){ el.value=pv.left[n]/PCS; if(S.fishPrep.indexOf(n)<0) $('stStart').classList.add('showx'); } });
-    $('prevNote').textContent='ใส่ตัวเลขที่เหลือเมื่อ '+pv.date.split('-').reverse().join('/')+' ไว้ให้แล้ว ('+bagTxt(pv.total)+') · นับจริงไม่ตรง แก้ได้เลย';
+    S.flavors.forEach(function(n){ var el=document.querySelector('[data-g="start"][data-n="'+n+'"]'); if(el && el.value==='' && pv.left[n]){ el.value=pv.left[n]/bf(); if(S.fishPrep.indexOf(n)<0) $('stStart').classList.add('showx'); } });
+    $('prevNote').textContent='ใส่ตัวเลขที่เหลือเมื่อ '+pv.date.split('-').reverse().join('/')+' ไว้ให้แล้ว ('+(isBooth()?pv.total+' ชิ้น':bagTxt(pv.total))+') · นับจริงไม่ตรง แก้ได้เลย';
     calcBranch(); updateSaveBtn();
   }).catch(function(){});
 }
 function calcBranch(){
   var st=vals('start'), g=vals('got'), l=vals('left'), w=vals('waste'), r=vals('rice');
-  Array.prototype.forEach.call(document.querySelectorAll('[data-og="left"]'), function(el){ var n=el.dataset.o, a=(Number(st[n])||0)+(Number(g[n])||0); el.textContent = a ? 'มีทั้งหมด '+bagTxt(a)+' ('+a+' ชิ้น)' : ''; });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-og="left"]'), function(el){ var n=el.dataset.o, a=(Number(st[n])||0)+(Number(g[n])||0); el.textContent = a ? 'มีทั้งหมด '+(isBooth()?a+' ชิ้น':bagTxt(a)+' ('+a+' ชิ้น)') : ''; });
   var gt=sumObj(st)+sumObj(g), off=sumObj(l)+sumObj(w), sold=gt-off;
   $('tGot').textContent=gt+' ชิ้น'; $('tOff').textContent=off+' ชิ้น'; $('tSold').textContent=sold;
   $('tSold').style.color = sold<0 ? 'var(--out)' : 'var(--ink)';
