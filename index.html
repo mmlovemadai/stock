@@ -383,7 +383,7 @@ function call(action, payload){
 }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 function money(n){ return Number(n||0).toLocaleString('th-TH',{maximumFractionDigits:2}); }
-function today(){ var d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); }
+function today(){ var d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()-240); return d.toISOString().slice(0,10); }   // ก่อนตี 4 = ยอดของเมื่อวาน
 function toast(msg, err){ var t=$('toast'); t.textContent=msg; t.className='toast show'+(err?' err':''); clearTimeout(t._h); t._h=setTimeout(function(){ t.className='toast'; }, 2600); }
 function auth(){ return { user:S.user, pin:S.pin, loc:S.loc }; }
 
@@ -391,7 +391,7 @@ function auth(){ return { user:S.user, pin:S.pin, loc:S.loc }; }
 function applyInit(d){
   S.items=d.items; S.balance=d.balance; S.income=d.income; S.expense=d.expense; S.staff=d.staff;
   S.receivers=d.receivers||[]; S.fishPrep=d.fishPrep; S.sauceNames=d.sauces; S.branches=d.branches; S.flavors=d.flavors;
-  S.sell=d.sellBranches; S.booths=d.booths; S.markets=d.markets; S.riceFrom=d.riceFrom; S.fishDest=d.fishDest; S.grillDest=d.grillDest; S.hub=d.hub; S.waste=d.waste; S.fishTake=d.fishTake||[20,40,60,80]; S.offPending=d.offPending||0; S.lineFull=!!d.lineFull; S.wd=d.withdraw||null;
+  S.sell=d.sellBranches; S.booths=d.booths; S.markets=d.markets; S.riceFrom=d.riceFrom; S.fishDest=d.fishDest; S.grillDest=d.grillDest; S.hub=d.hub; S.waste=d.waste; S.fishTake=d.fishTake||[20,40,60,80]; S.offPending=d.offPending||0; S.lineFull=!!d.lineFull; S.wd=d.withdraw||null; S.cchk=d.closeChk||null;
   document.title = d.shop + ' · สต็อก & บัญชี';
   $('shopName').textContent = d.shop; $('loginShop').textContent = d.shop;
   S.user = d.staff.indexOf(S.user)>-1 ? S.user : (d.staff.indexOf(store.get('stk_user'))>-1 ? store.get('stk_user') : '');
@@ -596,6 +596,10 @@ function renderHome(){
     t.unshift('<div class="wdcard"><div class="wdh"><b>📦 ใครเบิกอะไร'+(td.length?' · วันนี้ '+td.length+' ครั้ง':'')+'</b><small>'+(td.length?'':(S.wd.length?'วันนี้ยังไม่มี · แสดงของเมื่อวาน':'วันนี้กับเมื่อวานยังไม่มีใครเบิก'))+'</small></div>'+
       shown.map(function(x){ return '<div class="wdr"><span class="wdt">'+(x.d==='วันนี้'?'':'เมื่อวาน ')+esc(x.t)+'</span><span><b>'+esc(x.who)+'</b>'+(x.loc?' → '+esc(x.loc):'')+'<small>'+esc(x.items.join(' · '))+'</small></span></div>'; }).join('')+
       ((td.length||S.wd.length)>8?'<div class="wdr muted" style="justify-content:center">ดูทั้งหมดที่ "ของคงเหลือ"</div>':'')+'</div>'); }
+  if(S.cchk && S.cchk.length){ var bad=S.cchk.filter(function(x){ return !x.ok; });
+    t.unshift('<div class="wdcard"'+(bad.length?' style="border-color:#E6B8B2;background:#FDF6F5"':'')+'><div class="wdh"><b>'+(bad.length?'🚨 ปิดร้านยอดไม่ตรง '+bad.length+' สาขา':'✅ ปิดร้านยอดตรงทุกสาขา')+'</b><small>ตรวจจากหน้าปิดร้าน</small></div>'+
+      S.cchk.slice(0,10).map(function(x){ return '<div class="wdr"><span class="wdt">'+(x.ok?'✅':'🚨')+'</span><span><b>'+esc(x.branch)+'</b> <span class="muted" style="font-size:12px">'+x.d+' · ขาย ฿'+money(x.net)+'</span>'+
+        (x.ok?'':'<small style="color:#A3352B">'+esc(x.issues||'ไม่ตรง')+'</small>')+'</span></div>'; }).join('')+'</div>'); }
   if(canReceive() && S.lineFull) t.unshift('<div class="alertbar" style="background:#F8ECEA;border-color:#E6B8B2;color:#7A231B"><span style="font-size:26px">🔕</span><span><b>LINE แจ้งเตือนเต็มโควต้าเดือนนี้</b><small>ข้อความฟรี 300 ข้อความ/เดือนหมดแล้ว · ระบบยังบันทึกปกติ ดูยอดในแอปแทน</small></span></div>');
   if(canReceive() && S.offPending>0) t.unshift('<button class="alertbar" data-go="off" style="background:#FFF1E0;border-color:#E9C79A;color:#7A4A10"><span style="font-size:26px">🗓️</span><span><b>คำขอวันหยุดรออนุมัติ '+S.offPending+' รายการ</b><small style="color:#9A6420">แตะเพื่ออนุมัติ / ไม่อนุมัติ</small></span></button>');
   var bad = canReceive() ? stockBad() : [];
